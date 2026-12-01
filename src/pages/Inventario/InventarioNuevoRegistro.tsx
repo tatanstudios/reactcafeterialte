@@ -24,6 +24,7 @@ const tipoAyuda: Record<string, string> = {
 export default function InventarioNuevoRegistro() {
     const navigate = useNavigate();
     const {
+        completa,
         form,
         productos,
         tiposPermitidos,
@@ -37,7 +38,9 @@ export default function InventarioNuevoRegistro() {
         handleSubmit,
     } = useRegistrarEntradaHook();
 
-    const conCosto = tipoConCosto(form.tipo);
+    // Sin «inventario.entrada_completa» (el mesero): sin fecha ni costo en lo que entra
+    const sencilla = !completa && tipoConCosto(form.tipo);
+    const conCosto = tipoConCosto(form.tipo) && !sencilla;
 
     return (
         <>
@@ -56,7 +59,7 @@ export default function InventarioNuevoRegistro() {
                         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
                             <h2 className="text-lg font-semibold text-gray-800">Información general</h2>
 
-                            <div>
+                            <div className={sencilla ? 'hidden' : ''}>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
                                     Fecha <span className="text-red-500">*</span>
                                 </label>
@@ -89,7 +92,7 @@ export default function InventarioNuevoRegistro() {
                                     ))}
                                 </div>
                                 <p className={`text-xs mt-2 ${form.tipo === 'ajuste' ? 'text-yellow-700' : 'text-gray-500'}`}>
-                                    {tipoAyuda[form.tipo]}
+                                    {sencilla ? 'Suma al stock. Escribe la cantidad y qué entró.' : tipoAyuda[form.tipo]}
                                 </p>
                             </div>
 
@@ -156,7 +159,7 @@ export default function InventarioNuevoRegistro() {
                                                 {producto && (
                                                     <p className="mt-1 text-xs text-gray-500">
                                                         Existencia: {cantidad(producto.stock_actual, producto.unidad)}
-                                                        {' · '}Costo promedio: {dinero(producto.costo_unitario, '$', 4)}
+                                                        {!sencilla && <>{' · '}Costo promedio: {dinero(producto.costo_unitario, '$', 4)}</>}
                                                     </p>
                                                 )}
                                             </div>

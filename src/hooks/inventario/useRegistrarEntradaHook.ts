@@ -23,6 +23,10 @@ export function useRegistrarEntradaHook() {
         t === 'ajuste' ? hasPermission('inventario.ajustar') : hasPermission('inventario.registrar')
     );
 
+    // Sin «inventario.entrada_completa» (el mesero) las entradas llevan solo cantidad y
+    // descripción: fecha de hoy y sin costo
+    const completa = hasPermission('inventario.entrada_completa');
+
     const [form, setForm] = useState<EntradaFormInterface>(() => ({
         fecha:       hoyLocal(),
         tipo:        tiposPermitidos[0] ?? 'entrada',
@@ -117,13 +121,13 @@ export function useRegistrarEntradaHook() {
         setIsSaving(true);
         try {
             const response = await registrarEntradaInventario(getToken()!, {
-                fecha:       form.fecha,
+                fecha:       completa ? form.fecha : hoyLocal(),
                 tipo:        form.tipo,
                 descripcion: form.descripcion || undefined,
                 items:       form.items.map(i => ({
                     producto_id:    Number(i.producto_id),
                     cantidad:       Number(i.cantidad),
-                    costo_unitario: tipoConCosto(form.tipo) && i.costo_unitario !== '' ? Number(i.costo_unitario) : undefined,
+                    costo_unitario: completa && tipoConCosto(form.tipo) && i.costo_unitario !== '' ? Number(i.costo_unitario) : undefined,
                 })),
             });
 
@@ -137,6 +141,7 @@ export function useRegistrarEntradaHook() {
     };
 
     return {
+        completa,
         form,
         productos,
         tiposPermitidos,
