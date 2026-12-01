@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { useSidebar } from "../context/SidebarContext";
-import NotificacionesBell from "../components/header/NotificacionesBell";
 import EstadoTurnoBoton from "../components/header/EstadoTurnoBoton";
 import EstadoConexion from "../components/pos/EstadoConexion";
 import { useAuth } from "../context/AuthContext";
@@ -54,10 +53,9 @@ const AppHeader: React.FC = () => {
           </button>
 
 
-          {/* Notificaciones y estado del turno de caja */}
+          {/* Estado del turno de caja */}
           <div className="flex items-center gap-1">
             <EstadoConexion compacto />
-            <NotificacionesBell />
             <EstadoTurnoBoton />
             {/* Al ir al baño o dejar el equipo: nadie más puede usarlo sin tu PIN */}
             {user && (

@@ -21,7 +21,6 @@ import RolesPermisos from "./pages/RolesPermisos/RolesPermisos.tsx";
 import PermisosTodos from "./pages/RolesPermisos/PermisosTodos.tsx";
 import Usuarios from "./pages/RolesPermisos/Usuarios.tsx";
 import Auditoria from "./pages/RolesPermisos/Auditoria.tsx";
-import Notificaciones from "./pages/Notificaciones/Notificaciones.tsx";
 import UnidadMedidaConfig from "./pages/Configuracion/UnidadMedida/UnidadMedida.tsx";
 import CategoriasConfig from "./pages/Configuracion/Categorias/Categorias.tsx";
 import ProductosCatalogo from "./pages/Productos/ProductosCatalogo.tsx";
@@ -243,7 +242,6 @@ export default function App() {
                   <Route path="/produccion/resumen" element={<PermissionRoute permissions={["produccion.ver", "produccion.registrar"]}><ResumenProduccion /></PermissionRoute>} />
                   <Route path="/admin/mesas" element={<PermissionRoute permission="mesas.configurar"><MesasConfig /></PermissionRoute>} />
                   <Route path="/admin/auditoria" element={<PermissionRoute permission="auditoria.ver"><Auditoria /></PermissionRoute>} />
-                  <Route path="/notificaciones" element={<Notificaciones />} />
                   <Route path="/reportes" element={<PermissionRoute permission="reportes.ver"><Reportes /></PermissionRoute>} />
                   <Route path="/asistente" element={<PermissionRoute permission="asistente.usar"><Asistente /></PermissionRoute>} />
                   <Route path="/manuales" element={<PermissionRoute permission="manuales.ver"><Manuales /></PermissionRoute>} />
