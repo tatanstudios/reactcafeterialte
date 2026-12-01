@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 
 import FormField, { inputClass } from "../form/FormField";
 import MoneyInput from "../form/MoneyInput";
+import SelectBuscador from "../form/SelectBuscador";
 import { useCaja } from "../../context/CajaContext";
 import { getProveedores } from "../../services/compras";
 import { CategoriaGastoInterface, GastoInterface, registrarGasto } from "../../services/gastos";
@@ -89,14 +90,8 @@ export default function GastoModal({ isOpen, categorias, onClose, onSaved }: Pro
                 <h2 className="text-lg font-semibold">Registrar gasto</h2>
 
                 <FormField label="Categoría" required>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                        {categorias.map((c) => (
-                            <button key={c.id} type="button" onClick={() => setCategoriaId(c.id)}
-                                className={`min-h-11 rounded-lg border px-2 py-2 text-sm font-medium ${categoriaId === c.id ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-300 text-gray-700 hover:bg-gray-50"}`}>
-                                {c.nombre}
-                            </button>
-                        ))}
-                    </div>
+                    <SelectBuscador value={categoriaId} onChange={setCategoriaId} placeholder="Elegir categoría"
+                        opciones={categorias.map((c) => ({ value: c.id, label: c.nombre }))} />
                 </FormField>
                 <FormField label="Descripción" required>
                     <input className={inputClass} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={300} placeholder="Ej.: cilindro de gas de 100 lb" />

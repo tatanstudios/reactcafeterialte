@@ -197,20 +197,21 @@ export default function CompraNueva() {
                                 : <p className="text-xs font-medium text-red-600">No cuadra: {diferencia > 0 ? 'digitaste' : 'faltan'} {dinero(Math.abs(diferencia))} {diferencia > 0 ? 'de más' : ''}</p>)}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        {/* Sin «compras.completa» (el mesero) la compra es de contado y sale de la caja */}
+                        {completa ? <div className="grid grid-cols-2 gap-2">
                             {(['contado', 'credito'] as const).map(c => (
                                 <button key={c} type="button" onClick={() => setCondicion(c)}
                                     className={`h-11 rounded-lg border text-sm font-medium ${condicion === c ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700'}`}>
                                     {c === 'contado' ? 'Contado' : 'Crédito'}
                                 </button>
                             ))}
-                        </div>
+                        </div> : <p className="text-sm font-medium text-gray-800">Contado · Sale de la caja · Efectivo</p>}
 
                         {condicion === 'credito' ? (
                             <FormField label="Vence" hint={proveedor ? `Plazo del proveedor: ${proveedor.dias_credito} días` : undefined}>
                                 <FechaInput className={inputClass} value={vence} min={fecha} onChange={(v) => setVence(v)} />
                             </FormField>
-                        ) : (
+                        ) : completa && (
                             <div className="space-y-3">
                                 <div className="grid grid-cols-2 gap-2">
                                     {([['caja', 'Desde la caja'], ['externo', 'Fuera de caja']] as const).map(([v, t]) => (
