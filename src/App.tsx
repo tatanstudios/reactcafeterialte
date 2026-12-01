@@ -35,6 +35,7 @@ import InventarioConteo from "./pages/Inventario/InventarioConteo.tsx";
 import InventarioKardex from "./pages/Inventario/InventarioKardex.tsx";
 import InventarioMovimientos from "./pages/Inventario/InventarioMovimientos.tsx";
 import Impresoras from "./pages/Configuracion/Impresoras/Impresoras.tsx";
+import ImpresionesConError from "./pages/Configuracion/Impresoras/ImpresionesConError.tsx";
 import Proveedores from "./pages/Compras/Proveedores.tsx";
 import ProveedorDetalle from "./pages/Compras/ProveedorDetalle.tsx";
 import Compras from "./pages/Compras/Compras.tsx";
@@ -227,6 +228,8 @@ export default function App() {
                           </PermissionRoute>
                       }
                   />
+                  {/* Solo reintentar lo que no salió (el mesero) */}
+                  <Route path="/impresion/errores" element={<PermissionRoute permission="impresoras.errores"><ImpresionesConError /></PermissionRoute>} />
 
                   {/* Compras, proveedores y cuentas por pagar */}
                   <Route path="/compras/proveedores" element={<PermissionRoute permissions={["proveedores.gestionar", "compras.ver", "compras.gestionar", "cuentas_pagar.gestionar"]}><Proveedores /></PermissionRoute>} />

@@ -283,6 +283,11 @@ const navItems: NavItem[] = [
         permissions: ["impresoras.gestionar"],
       },
       {
+        name: "Impresiones con error",
+        path: "/impresion/errores",
+        permissions: ["impresoras.errores"],
+      },
+      {
         name: "Mesas y cocina",
         path: "/admin/mesas",
         permissions: ["mesas.configurar"],
