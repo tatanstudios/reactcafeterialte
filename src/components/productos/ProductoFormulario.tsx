@@ -161,6 +161,10 @@ export default function ProductoFormulario({
                             <Interruptor checked={form.permite_sin_existencia} onChange={(v) => onChange("permite_sin_existencia", v)}
                                 titulo="Permitir vender sin existencia" descripcion="Para productos simples (Coca-Cola, golosinas): se vende aunque marque 0 y queda en negativo, aunque el negocio no permita stock negativo" />
                         )}
+                        {form.controla_stock && (
+                            <Interruptor checked={form.en_lista_compras} onChange={(v) => onChange("en_lista_compras", v)}
+                                titulo="Sale en «Por comprar» del cierre" descripcion="Al quedar en su stock mínimo aparece en la lista de compras del ticket de cierre. Apagado, sigue avisando de stock bajo en Inventario" />
+                        )}
                         <Interruptor checked={form.consumo_interno} onChange={(v) => onChange("consumo_interno", v)}
                             titulo="Consumo interno" descripcion="Cena del personal o cortesía: sale a $0.00, no entra a caja y solo descuenta su receta" />
                         {form.se_vende && (

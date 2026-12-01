@@ -87,6 +87,7 @@ export interface ProductoFormInterface {
     permite_fraccion: boolean;
     permite_sin_existencia: boolean; // lleva inventario pero se vende aunque no haya (Coca-Cola)
     imprime_comanda: boolean; // false: se entrega directo, nunca manda comanda a cocina/barra
+    en_lista_compras: boolean; // false: no sale en «Por comprar» del cierre aunque esté en su mínimo
     costo_unitario: string;
     precio_venta: string;
     stock_minimo: string;
@@ -112,6 +113,7 @@ export interface ProductoEditInterface {
     permite_fraccion: boolean;
     permite_sin_existencia?: boolean;
     imprime_comanda?: boolean;
+    en_lista_compras?: boolean;
     costo_unitario: string;
     precio_venta: string;
     stock_actual: number;
