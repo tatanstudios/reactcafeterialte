@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import PageHeader from '../../../components/common/PageHeader';
 import StatusBadge from '../../../components/common/StatusBadge';
 import FormField, { inputClass } from '../../../components/form/FormField';
-import MoneyInput from '../../../components/form/MoneyInput';
 import { useCaja } from '../../../context/CajaContext';
 import {
     AreaConfigInterface, asignarCategorias, borrarArea, borrarTerminal, getAreasConfig, getTerminalesConfig, guardarArea,
@@ -134,10 +133,10 @@ export default function MesasConfig() {
                         <table className="w-full text-sm">
                             <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
                                 <tr><th className="w-10 px-2 py-3" /><th className="px-4 py-3">Posición</th><th className="px-4 py-3">Nombre</th><th className="px-4 py-3">Tipo</th><th className="px-4 py-3">Zona</th>
-                                    <th className="px-4 py-3 text-right">Personas</th><th className="px-4 py-3">Estado</th><th className="w-24 px-4 py-3" /></tr>
+                                    <th className="px-4 py-3">Estado</th><th className="w-24 px-4 py-3" /></tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                                {!cargado && <FilaCargando colSpan={8} />}
+                                {!cargado && <FilaCargando colSpan={7} />}
                                 {terminales.map((t, n) => (
                                     <tr key={t.id} onClick={() => setTerminal(t)} draggable
                                         onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; setArrastrando(t.id); }}
@@ -150,7 +149,6 @@ export default function MesasConfig() {
                                         <td className="px-4 py-3 font-medium">{t.nombre}</td>
                                         <td className="px-4 py-3">{TIPOS[t.tipo]}{t.caja ? ` · ${t.caja}` : ''}</td>
                                         <td className="px-4 py-3">{t.zona ?? '—'}</td>
-                                        <td className="px-4 py-3 text-right">{t.tipo === 'mesa' ? t.capacidad : '—'}</td>
                                         <td className="px-4 py-3">
                                             <StatusBadge tone={!t.activo ? 'neutral' : t.ocupada ? 'warning' : 'success'}>{!t.activo ? 'Inactiva' : t.ocupada ? 'Ocupada' : 'Activa'}</StatusBadge>
                                         </td>
@@ -166,7 +164,7 @@ export default function MesasConfig() {
             {terminal && (
                 <Ventana titulo={terminal.id ? `Editar ${terminal.nombre}` : 'Nueva terminal'} guardando={guardando} onCerrar={() => setTerminal(null)}
                     onGuardar={() => guardar(() => guardarTerminal({
-                        nombre: terminal.nombre?.trim(), tipo: terminal.tipo, zona: terminal.zona || null, capacidad: Number(terminal.capacidad ?? 0),
+                        nombre: terminal.nombre?.trim(), tipo: terminal.tipo, zona: terminal.zona || null, // sin capacidad: el negocio no la usa
                         caja_id: terminal.tipo === 'caja' ? terminal.caja_id ?? catalogos?.cajas[0]?.id ?? null : null, activo: terminal.activo,
                     }, terminal.id), () => setTerminal(null))}>
                     <FormField label="Nombre" required>
@@ -184,15 +182,10 @@ export default function MesasConfig() {
                             </select>
                         </FormField>
                     )}
-                    <div className="grid grid-cols-2 gap-3">
-                        <FormField label="Zona">
-                            <input className={inputClass} list="zonas" value={terminal.zona ?? ''} maxLength={60} onChange={e => setTerminal(t => t && { ...t, zona: e.target.value })} />
-                            <datalist id="zonas">{zonas.map(z => <option key={z} value={z} />)}</datalist>
-                        </FormField>
-                        <FormField label="Personas">
-                            <MoneyInput decimals={0} placeholder="4" value={String(terminal.capacidad ?? '')} onChange={v => setTerminal(t => t && { ...t, capacidad: Number(v || 0) })} />
-                        </FormField>
-                    </div>
+                    <FormField label="Zona">
+                        <input className={inputClass} list="zonas" value={terminal.zona ?? ''} maxLength={60} onChange={e => setTerminal(t => t && { ...t, zona: e.target.value })} />
+                        <datalist id="zonas">{zonas.map(z => <option key={z} value={z} />)}</datalist>
+                    </FormField>
                     <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" className="h-4 w-4" checked={terminal.activo ?? true} onChange={e => setTerminal(t => t && { ...t, activo: e.target.checked })} /> Activa
                     </label>

@@ -169,7 +169,7 @@ export default function InventarioStock() {
                     subtitle="Existencias, costo y valor de cada producto"
                     actions={
                         <>
-                            <CanAccess permissions={['inventario.registrar', 'inventario.ajustar']}>
+                            <CanAccess permissions={['inventario.registrar', 'inventario.salidas', 'inventario.ajustar']}>
                                 <button
                                     type="button"
                                     onClick={() => navigate('/admin/inventario/entradas/nuevo')}

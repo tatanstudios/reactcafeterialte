@@ -30,7 +30,7 @@ function TarjetaTerminal({ t, ahora, onAbrir, onEditar }: {
                 <div className="min-w-0 flex-1 px-3 py-2">
                     <p className="truncate pr-8 font-semibold text-gray-900">{t.nombre}</p>
                     {t.tipo === 'caja' && <p className="text-sm text-gray-500">Venta rápida de mostrador</p>}
-                    {!o && t.tipo !== 'caja' && <p className="text-sm text-gray-400">{`Libre · ${t.capacidad} personas`}</p>}
+                    {!o && t.tipo !== 'caja' && <p className="text-sm text-gray-400">Libre</p>}
                     {o && (
                         <>
                             <p className="truncate text-sm italic text-gray-500">{o.tickets.join(', ') || 'Sin cuentas abiertas'}</p>
