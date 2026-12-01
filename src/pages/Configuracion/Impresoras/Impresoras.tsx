@@ -201,7 +201,10 @@ export default function Impresoras() {
                                             <dd className="text-gray-700">{imp.areas.join(", ") || "Áreas sin impresora propia"}</dd></div>
                                     )}
                                     {imp.cajas.length > 0 && (
-                                        <div className="col-span-2"><dt className="text-xs text-gray-400">Asignada a</dt><dd className="text-gray-700">{imp.cajas.join(", ")}</dd></div>
+                                        <div className="col-span-2"><dt className="text-xs text-gray-400">Tickets de cobro y cierres de caja de</dt><dd className="text-gray-700">{imp.cajas.join(", ")}</dd></div>
+                                    )}
+                                    {imp.predeterminada && (
+                                        <div className="col-span-2"><dt className="text-xs text-gray-400">Respaldo</dt><dd className="text-gray-700">Imprime lo de las cajas y áreas sin impresora asignada</dd></div>
                                     )}
                                 </dl>
 
