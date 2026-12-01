@@ -35,6 +35,22 @@ export const guardarMatrizRol = async (rolId: number, permisos: string[]) => {
     return data as { success: number; message: string };
 };
 
+// Permisos extra de una sola persona: del_rol = ya se los da su rol (no se tocan aquí)
+export interface PermisosUsuarioInterface {
+    usuario: { id: number; nombre: string; rol: string | null; es_admin: boolean };
+    modulos: { modulo: string; permisos: { nombre: string; descripcion: string; ayuda?: string | null; del_rol: boolean; extra: boolean }[] }[];
+}
+
+export const getPermisosUsuario = async (usuarioId: number): Promise<PermisosUsuarioInterface> => {
+    const { data } = await api.get(`/admin/usuarios/${usuarioId}/permisos`);
+    return data;
+};
+
+export const guardarPermisosUsuario = async (usuarioId: number, permisos: string[]) => {
+    const { data } = await api.put(`/admin/usuarios/${usuarioId}/permisos`, { permisos });
+    return data as { success: number; message: string; extra: string[] };
+};
+
 export const getFiltrosAuditoria = async () => {
     const { data } = await api.get("/auditoria/filtros");
     return data as { modulos: string[]; acciones: string[]; usuarios: { id: number; nombre: string }[] };

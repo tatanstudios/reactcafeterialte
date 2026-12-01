@@ -154,6 +154,7 @@ Desbloqueará la pantalla con su contraseña y después podrá crear un PIN nuev
 
     return {
         handleResetearPin,
+        recargar: fetchUsuarios,
         // datos
         filteredData,
         loading,

@@ -1,11 +1,14 @@
 import DataTable from "react-data-table-component";
 import { Link } from "react-router-dom";
 
+import { useCallback, useState } from "react";
+
 import { useAuth } from "../../context/AuthContext";
 
 import LoadingModal from "../../components/Loading/LoadingModal";
 import NuevoUsuarioModal from "../../components/modal/NuevoUsuarioModal.tsx";
 import EditarUsuarioModal from "../../components/modal/Editarusuariomodal.tsx";
+import PermisosExtraModal from "../../components/modal/PermisosExtraModal.tsx";
 import { useUsuarios } from "../../hooks/rolesypermisos/useUsuariosHook.ts";
 import { fechaHora } from '../../utils/formato';
 
@@ -18,10 +21,14 @@ interface Usuario {
   estado: boolean;
   ultimo_acceso: string | null;
   pin_actualizado_at?: string | null;
+  permisos_extra?: string[];
 }
 
 export default function Usuarios() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  // Permisos extra de una sola persona (solo quien gestiona roles)
+  const [permisosDe, setPermisosDe] = useState<number | null>(null);
+  const cerrarPermisos = useCallback(() => setPermisosDe(null), []);
   const {
     filteredData,
     loading,
@@ -38,6 +45,7 @@ export default function Usuarios() {
     handleCloseEditModal,
     handleUpdateUsuario,
     handleResetearPin,
+    recargar,
   } = useUsuarios();
 
   const columns = [
@@ -57,6 +65,13 @@ export default function Usuarios() {
       selector: (row: Usuario) => row.rol,
       sortable: true,
       width: "150px",
+    },
+    {
+      name: "Permisos extra",
+      width: "140px",
+      cell: (row: Usuario) => (row.permisos_extra?.length
+        ? <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700" title={row.permisos_extra.join(", ")}>{row.permisos_extra.length} extra</span>
+        : <span className="text-xs text-gray-400">—</span>),
     },
     {
       name: "Caja",
@@ -120,15 +135,21 @@ export default function Usuarios() {
     },
     {
       name: "Acciones",
-      width: "120px",
+      width: "200px",
       cell: (row: Usuario) => (
-          <div className="flex justify-center">
+          <div className="flex justify-center gap-2">
             <button
                 onClick={() => handleEdit(row)}
                 className="px-3 py-1.5 text-sm text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition"
             >
               Editar
             </button>
+            {hasPermission('roles.gestionar') && row.rol !== 'admin' && (
+                <button onClick={() => setPermisosDe(row.id)}
+                    className="px-3 py-1.5 text-sm text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition">
+                  Permisos
+                </button>
+            )}
           </div>
       ),
     },
@@ -152,6 +173,8 @@ export default function Usuarios() {
             usuarioId={selectedUsuarioId}
             isUpdating={isUpdating}
         />
+
+        <PermisosExtraModal usuarioId={permisosDe} onClose={cerrarPermisos} onGuardado={recargar} />
 
         <div className="p-6">
           <div className="mb-6">
