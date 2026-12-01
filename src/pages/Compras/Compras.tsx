@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
@@ -8,6 +8,7 @@ import Paginacion from '../../components/common/Paginacion';
 import StatusBadge from '../../components/common/StatusBadge';
 import { inputClass } from '../../components/form/FormField';
 import SelectBuscador from '../../components/form/SelectBuscador';
+import ListadoComprasModal from '../../components/modal/ListadoComprasModal';
 import MotivoModal from '../../components/modal/MotivoModal';
 import { useAuth } from '../../context/AuthContext';
 import { useCaja } from '../../context/CajaContext';
@@ -21,6 +22,8 @@ export default function Compras() {
     const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const { hasPermission } = useAuth();
+    const [listado, setListado] = useState(false);
+    const cerrarListado = useCallback(() => setListado(false), []);
     const { refrescar } = useCaja();
 
     const [abriendo, setAbriendo] = useState(false);
@@ -161,6 +164,9 @@ export default function Compras() {
 
             <PageHeader title="Compras" subtitle="Recepciones de mercadería de los proveedores"
                 actions={<>
+                    {hasPermission('compras.listado') && (
+                        <button type="button" onClick={() => setListado(true)} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg">Listado</button>
+                    )}
                     <button type="button" onClick={() => navigate('/compras/ordenes')} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg">Órdenes de compra</button>
                     {hasPermission('compras.gestionar') && (
                         <button type="button" onClick={() => navigate('/compras/nueva')} className="px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg">+ Registrar compra</button>
@@ -210,6 +216,7 @@ export default function Compras() {
                 </table>
                 {datos && <Paginacion pagina={datos.pagina} totalPaginas={datos.total_paginas} total={datos.total} onCambiar={setPagina} />}
             </div>
+            <ListadoComprasModal abierto={listado} onClose={cerrarListado} />
         </div>
     );
 }

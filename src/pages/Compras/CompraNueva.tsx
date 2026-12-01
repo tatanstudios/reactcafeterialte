@@ -39,7 +39,9 @@ export default function CompraNueva() {
 
     const [proveedorId, setProveedorId] = useState<number | null>(null);
     const [fecha, setFecha] = useState(hoyLocal());
-    const [tipoDocumento, setTipoDocumento] = useState<TipoDocumentoCompra>('factura');
+    // Sin «compras.completa» (el mesero): fecha de hoy, Crédito fiscal y solo productos del listado
+    const completa = hasPermission('compras.completa');
+    const [tipoDocumento, setTipoDocumento] = useState<TipoDocumentoCompra>(completa ? 'factura' : 'ccf');
     const [numeroDocumento, setNumeroDocumento] = useState('');
     const [condicion, setCondicion] = useState<'contado' | 'credito'>('contado');
     const [vence, setVence] = useState('');
@@ -104,7 +106,7 @@ export default function CompraNueva() {
     const diferencia = factura === null ? 0 : Math.round((total - factura) * 100) / 100;
 
     const errores: string[] = [];
-    if (!proveedorId) errores.push('Elige el proveedor');
+    if (!proveedorId && condicion === 'credito') errores.push('Para comprar al crédito elige el proveedor');
     if (lineas.length === 0) errores.push('Agrega al menos un producto');
     if (lineas.some(l => Number(l.cantidad || 0) <= 0)) errores.push('Falta la cantidad de algún producto (marcada en rojo)');
     if (diferencia !== 0) errores.push(`El total no cuadra con la factura: diferencia de ${dinero(Math.abs(diferencia))}. Revisa cantidades y costos.`);
@@ -112,12 +114,11 @@ export default function CompraNueva() {
     if (condicion === 'contado' && metodo?.requiere_referencia && !referencia.trim()) errores.push(`${metodo.nombre} requiere referencia`);
 
     const guardar = async () => {
-        if (!proveedorId) return;
         setGuardando(true);
         try {
             const res = await registrarCompra({
                 uuid, proveedor_id: proveedorId, orden_compra_id: orden?.id ?? null,
-                fecha, tipo_documento: tipoDocumento, numero_documento: numeroDocumento.trim() || undefined,
+                fecha: completa ? fecha : hoyLocal(), tipo_documento: completa ? tipoDocumento : 'ccf', numero_documento: numeroDocumento.trim() || undefined,
                 condicion, fecha_vencimiento: condicion === 'credito' ? vence || null : null,
                 impuesto: 0, observaciones: observaciones.trim() || undefined,
                 items: lineas.map(l => ({
@@ -147,16 +148,22 @@ export default function CompraNueva() {
                 <div className="space-y-6">
                     <div className="rounded-xl border border-gray-200 bg-white p-5">
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                            <FormField label="Proveedor" required>
-                                <SelectBuscador value={proveedorId} disabled={!!orden} onChange={setProveedorId}
-                                    placeholder="Buscar proveedor..." opciones={proveedores.map(p => ({ value: p.id, label: p.nombre }))} />
+                            <FormField label={condicion === 'credito' ? 'Proveedor' : 'Proveedor (opcional)'} required={condicion === 'credito'}>
+                                {/* 0 = sin proveedor (solo de contado) */}
+                                <SelectBuscador value={proveedorId ?? (condicion === 'contado' ? 0 : null)} disabled={!!orden} onChange={v => setProveedorId(v || null)}
+                                    placeholder="Buscar proveedor..." opciones={[
+                                        ...(condicion === 'contado' ? [{ value: 0, label: 'Sin proveedor' }] : []),
+                                        ...proveedores.map(p => ({ value: p.id, label: p.nombre })),
+                                    ]} />
                             </FormField>
                             <FormField label="Fecha" required>
-                                <FechaInput className={inputClass} value={fecha} max={hoyLocal()} onChange={(v) => setFecha(v)} />
+                                {completa
+                                    ? <FechaInput className={inputClass} value={fecha} max={hoyLocal()} onChange={(v) => setFecha(v)} />
+                                    : <input className={inputClass} value="Hoy" disabled />}
                             </FormField>
                             <FormField label="Documento">
-                                <select className={inputClass} value={tipoDocumento} onChange={e => setTipoDocumento(e.target.value as TipoDocumentoCompra)}>
-                                    {Object.entries(TIPOS_DOCUMENTO).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                                <select className={inputClass} value={completa ? tipoDocumento : 'ccf'} disabled={!completa} onChange={e => setTipoDocumento(e.target.value as TipoDocumentoCompra)}>
+                                    {Object.entries(TIPOS_DOCUMENTO).filter(([v]) => completa || v === 'ccf').map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                                 </select>
                             </FormField>
                             <FormField label="Número de documento">

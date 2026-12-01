@@ -95,7 +95,7 @@ export const descargarOrdenPdf = (orden: OrdenCompraInterface) =>
 // ── Compras ────────────────────────────────────────────────
 export interface CompraPayload {
     uuid: string;
-    proveedor_id: number;
+    proveedor_id: number | null;
     orden_compra_id?: number | null;
     fecha: string;
     tipo_documento: TipoDocumentoCompra;
@@ -178,4 +178,17 @@ export const anularNotaCredito = async (notaId: number, motivo: string) => {
 export const anularPagoProveedor = async (pagoId: number, motivo: string) => {
     const { data } = await api.post(`/cuentas-pagar/pagos/${pagoId}/anular`, { motivo });
     return data as { success: number; message: string; proveedor: ProveedorInterface };
+};
+
+// ── Listado de compras (lo que puede comprar el mesero) ─────
+export interface ProductoListadoCompras { id: number; nombre: string; categorias: string[]; unidad: string | null; en_listado: boolean }
+
+export const getListadoCompras = async (): Promise<ProductoListadoCompras[]> => {
+    const { data } = await api.get("/compras/listado");
+    return data.productos;
+};
+
+export const guardarListadoCompras = async (productoIds: number[]) => {
+    const { data } = await api.put("/compras/listado", { producto_ids: productoIds });
+    return data;
 };
