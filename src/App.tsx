@@ -263,7 +263,7 @@ export default function App() {
                   />
 
                   { /* TICKET DE CIERRE DE TURNO: solo el administrador */}
-                  <Route path="/admin/configuracion/ticket-cierre" element={<PermissionRoute role="admin"><TicketCierreConfig /></PermissionRoute>} />
+                  <Route path="/admin/configuracion/ticket-cierre" element={<PermissionRoute permission="configuracion.gestionar"><TicketCierreConfig /></PermissionRoute>} />
 
                   { /* FACTURACIÓN ELECTRÓNICA */}
                   {MODULOS_ACTIVOS.facturacionElectronica && (

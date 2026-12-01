@@ -22,8 +22,9 @@ export const imprimirTurnoServidor = async (turnoId: number, cajaId?: number | n
     return data;
 };
 
-export const abrirCajon = async (cajaId: number, motivo: string): Promise<ResultadoImpresionInterface> => {
-    const { data } = await api.post("/impresion/cajon", { caja_id: cajaId, motivo });
+// Quien abre el cajón confirma con su propio PIN (o su contraseña si no tiene PIN)
+export const abrirCajon = async (cajaId: number, motivo: string, pin: string): Promise<ResultadoImpresionInterface> => {
+    const { data } = await api.post("/impresion/cajon", { caja_id: cajaId, motivo, pin });
     return data;
 };
 

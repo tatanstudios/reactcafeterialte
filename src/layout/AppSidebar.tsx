@@ -300,7 +300,7 @@ const navItems: NavItem[] = [
       {
         name: "Ticket de cierre",
         path: "/admin/configuracion/ticket-cierre",
-        role: "admin",
+        permissions: ["configuracion.gestionar"],
       },
       // Oculto mientras el negocio no use facturación electrónica (utils/modulos.ts)
       ...(MODULOS_ACTIVOS.facturacionElectronica ? [{

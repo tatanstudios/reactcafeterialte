@@ -9,6 +9,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import MotivoModal from '../../components/modal/MotivoModal';
 import DevolucionModal, { DevolucionForm } from '../../components/pos/DevolucionModal';
 import TicketVenta from '../../components/pos/TicketVenta';
+import { useAuth } from '../../context/AuthContext';
 import { useCaja } from '../../context/CajaContext';
 import { getConfiguracionNegocio } from '../../services/configuracion';
 import { anularVenta, devolverVenta, getVenta, getVentas } from '../../services/pos';
@@ -28,6 +29,7 @@ export default function VentasHistorial() {
     const [params, setParams] = useSearchParams();
     const turnoParam = params.get('turno');
     const { cajaId, catalogos, actual, refrescar } = useCaja();
+    const { hasPermission } = useAuth();
 
     // Desde el panel de inicio: ?desde=&hasta= y ?venta= abre su detalle
     const [abriendo, setAbriendo] = useState(false);
@@ -151,7 +153,8 @@ export default function VentasHistorial() {
                                 <button type="button"
                                     onClick={() => imprimirConRespaldo(() => imprimirVentaServidor(detalle.id, { caja_id: cajaId, copia: true }))}
                                     className="py-3 rounded-xl bg-gray-100 text-sm font-semibold text-gray-700 hover:bg-gray-200">Reimprimir ticket</button>
-                                {detalle.estado === 'completada' && detalle.devoluciones.length === 0 && detalle.turno_id === turnoAbiertoId && (
+                                {/* Solo quien tiene «pos.anular» (el administrador) anula ventas */}
+                                {hasPermission('pos.anular') && detalle.estado === 'completada' && detalle.devoluciones.length === 0 && detalle.turno_id === turnoAbiertoId && (
                                     <button type="button" onClick={() => setAnulando(true)} className="py-3 rounded-xl bg-red-50 text-sm font-semibold text-red-700 hover:bg-red-100">Anular venta</button>
                                 )}
                                 {detalle.estado === 'completada' && (

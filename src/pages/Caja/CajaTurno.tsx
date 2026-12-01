@@ -185,13 +185,14 @@ export default function CajaTurno() {
             <MotivoModal
                 isOpen={abriendoCajon}
                 titulo="Abrir cajón de dinero"
-                descripcion="Abre la gaveta sin registrar una venta. Queda en auditoría."
+                descripcion="Abre la gaveta sin registrar una venta. Queda en auditoría. Escribe tu propio PIN."
                 textoConfirmar="Abrir cajón"
                 colorConfirmar="bg-amber-500 hover:bg-amber-600"
+                pidePin
                 onClose={() => setAbriendoCajon(false)}
-                onConfirm={async (motivo) => {
+                onConfirm={async (motivo, pin) => {
                     setAbriendoCajon(false);
-                    const res = await intentarImpresion(() => abrirCajon(cajaId!, motivo));
+                    const res = await intentarImpresion(() => abrirCajon(cajaId!, motivo, pin));
                     if (res.impreso) toast.success('Cajón abierto');
                     else toast.error(res.mensaje);
                 }}

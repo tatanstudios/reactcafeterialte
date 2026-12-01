@@ -149,7 +149,14 @@ export const confirmResetPassword = async (
 
 // Datos de la sesión actual (con el token guardado), incluido si ya tiene PIN y desde cuándo
 export const getMiCuenta = async () =>
-  (await api.get("/me")).data as { nombre: string; email: string; roles: string[]; tiene_pin: boolean; pin_actualizado_at: string | null };
+  (await api.get("/me")).data as {
+    nombre: string; email: string; roles: string[]; permissions: string[]; tiene_pin: boolean; pin_actualizado_at: string | null;
+    tiene_codigo_seguridad: boolean; codigo_seguridad_actualizado_at: string | null;
+  };
+
+// Código de seguridad para autorizar (anular gastos, ventas...): distinto del PIN de entrar
+export const cambiarMiCodigoSeguridad = async (datos: { password_actual: string; codigo: string; codigo_confirmation: string }) =>
+  (await api.put("/me/codigo-seguridad", datos)).data as { success: number; message: string; codigo_seguridad_actualizado_at: string };
 
 // Cada quien cambia su PIN de autorización (con su contraseña actual)
 export const cambiarMiPin = async (datos: { password_actual: string; pin: string; pin_confirmation: string }) =>
