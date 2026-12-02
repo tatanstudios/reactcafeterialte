@@ -27,6 +27,8 @@ export default function Produccion() {
     const puedeRegistrar = hasPermission('produccion.registrar');
     // Sin «produccion.completa» (el mesero): fecha de hoy y se descuenta lo de la receta
     const completa = hasPermission('produccion.completa');
+    // Sin «produccion.cantidades» (el mesero) registra una tanda: lo que rinde la receta
+    const cantidades = hasPermission('produccion.cantidades');
 
     const [recetas, setRecetas] = useState<RecetaInterface[]>([]);
     const [catalogo, setCatalogo] = useState<CatalogoProduccionInterface | null>(null);
@@ -229,11 +231,11 @@ export default function Produccion() {
                             </FormField>
                         )}
                         <FormField label={`Planificado${receta?.unidad ? ` (${receta.unidad})` : ''}`} hint={receta ? `${redondear(Number(planificada || 0) / receta.rendimiento)} tanda(s)` : undefined}>
-                            <MoneyInput decimals={3} placeholder="0" value={planificada} onChange={v => { setPlanificada(v); setReales({}); }} disabled={!receta} />
+                            <MoneyInput decimals={3} placeholder="0" value={planificada} onChange={v => { setPlanificada(v); setReales({}); }} disabled={!receta || !cantidades} />
                         </FormField>
                         <FormField label={`Producido${receta?.unidad ? ` (${receta.unidad})` : ''}`} required
                             hint={receta && Number(planificada) > 0 ? `${Math.round(prod / Number(planificada) * 1000) / 10}% de lo planificado` : undefined}>
-                            <MoneyInput decimals={3} placeholder="0" value={producida} onChange={setProducida} disabled={!receta} />
+                            <MoneyInput decimals={3} placeholder="0" value={producida} onChange={setProducida} disabled={!receta || !cantidades} />
                         </FormField>
                     </div>
 
