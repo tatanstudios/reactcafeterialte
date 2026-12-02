@@ -25,6 +25,8 @@ export default function Produccion() {
     const [params, setParams] = useSearchParams();
     const { hasPermission } = useAuth();
     const puedeRegistrar = hasPermission('produccion.registrar');
+    // Sin «produccion.completa» (el mesero): fecha de hoy y se descuenta lo de la receta
+    const completa = hasPermission('produccion.completa');
 
     const [recetas, setRecetas] = useState<RecetaInterface[]>([]);
     const [catalogo, setCatalogo] = useState<CatalogoProduccionInterface | null>(null);
@@ -108,10 +110,10 @@ export default function Produccion() {
         setGuardando(true);
         try {
             const res = await registrarProduccion({
-                uuid, receta_id: receta.id, fecha,
+                uuid, receta_id: receta.id, fecha: completa ? fecha : hoyLocal(),
                 cantidad_planificada: Number(planificada), cantidad_producida: prod,
                 observaciones: observaciones.trim() || undefined,
-                consumos: Object.keys(reales).length
+                consumos: completa && Object.keys(reales).length
                     ? consumos.map(c => ({ producto_id: c.producto_id, cantidad_real: redondear(c.real) }))
                     : undefined,
             });
@@ -221,9 +223,11 @@ export default function Produccion() {
                                 {recetas.map(r => <option key={r.id} value={r.id}>{r.producto} (rinde {cantidad(r.rendimiento, r.unidad)})</option>)}
                             </select>
                         </FormField>
-                        <FormField label="Fecha">
-                            <FechaInput className={inputClass} value={fecha} max={hoyLocal()} onChange={(v) => setFecha(v)} />
-                        </FormField>
+                        {completa && (
+                            <FormField label="Fecha">
+                                <FechaInput className={inputClass} value={fecha} max={hoyLocal()} onChange={(v) => setFecha(v)} />
+                            </FormField>
+                        )}
                         <FormField label={`Planificado${receta?.unidad ? ` (${receta.unidad})` : ''}`} hint={receta ? `${redondear(Number(planificada || 0) / receta.rendimiento)} tanda(s)` : undefined}>
                             <MoneyInput decimals={3} placeholder="0" value={planificada} onChange={v => { setPlanificada(v); setReales({}); }} disabled={!receta} />
                         </FormField>
@@ -240,17 +244,19 @@ export default function Produccion() {
                                 <table className="w-full min-w-[560px] text-sm">
                                     <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
                                         <tr><th className="px-3 py-2">Ingrediente</th><th className="px-3 py-2 text-right">Según receta</th>
-                                            <th className="px-3 py-2 w-36">Consumo real</th><th className="px-3 py-2 text-right">Existencia</th></tr>
+                                            {completa && <th className="px-3 py-2 w-36">Consumo real</th>}<th className="px-3 py-2 text-right">Existencia</th></tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
                                         {consumos.map(c => (
                                             <tr key={c.producto_id}>
                                                 <td className="px-3 py-2">{c.producto}</td>
                                                 <td className="px-3 py-2 text-right">{cantidad(c.teorica, c.unidad)}</td>
-                                                <td className="px-3 py-2">
-                                                    <MoneyInput decimals={3} suffix={c.unidad ?? ''} placeholder={String(c.teorica)}
-                                                        value={reales[c.producto_id] ?? ''} onChange={v => setReales(r => ({ ...r, [c.producto_id]: v }))} />
-                                                </td>
+                                                {completa && (
+                                                    <td className="px-3 py-2">
+                                                        <MoneyInput decimals={3} suffix={c.unidad ?? ''} placeholder={String(c.teorica)}
+                                                            value={reales[c.producto_id] ?? ''} onChange={v => setReales(r => ({ ...r, [c.producto_id]: v }))} />
+                                                    </td>
+                                                )}
                                                 <td className={`px-3 py-2 text-right ${c.falta ? 'font-semibold text-red-600' : 'text-gray-500'}`}>
                                                     {c.stock === null ? 'Sin control' : cantidad(c.stock, c.unidad)}
                                                 </td>
