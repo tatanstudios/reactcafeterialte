@@ -151,7 +151,7 @@ export default function CajaCierre() {
                 </div>
                 {/* Sale también en el ticket de cierre para que el siguiente turno haga la compra */}
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    <PorComprar productos={resumen.por_comprar ?? []} />
+                    <PorComprar productos={resumen.por_comprar ?? []} stockNegativo={resumen.stock_negativo} />
                     <ConsumoTurno consumo={resumen.consumo ?? []} />
                 </div>
                 </div>

@@ -152,7 +152,7 @@ export default function CajaTurno() {
 
                 {/* Quien recibe la caja ve qué dejó por comprar el turno anterior */}
                 <div className="w-full lg:max-w-sm">
-                    <PorComprar productos={actual?.por_comprar ?? []}
+                    <PorComprar productos={actual?.por_comprar ?? []} stockNegativo={actual?.stock_negativo}
                         titulo={actual?.turno_anterior ? `Por comprar · cerró ${actual.turno_anterior.cerro ?? ''} ${actual.turno_anterior.cerrado_at ? fechaHora(actual.turno_anterior.cerrado_at) : ''}` : 'Por comprar'} />
                 </div>
                 </div>
@@ -333,7 +333,7 @@ export default function CajaTurno() {
                             )}
                     </div>
 
-                    <PorComprar productos={resumen.por_comprar ?? []} />
+                    <PorComprar productos={resumen.por_comprar ?? []} stockNegativo={resumen.stock_negativo} />
                     <ConsumoTurno consumo={resumen.consumo ?? []} />
 
                     {detalle.arqueos.length > 0 && (

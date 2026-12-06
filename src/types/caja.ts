@@ -113,6 +113,7 @@ export interface ResumenTurnoInterface {
     consumo: ConsumoTurnoInterface[];
     por_comprar: PorComprarInterface[];
     ticket_por_comprar?: boolean; // Datos del negocio: si el ticket de cierre imprime «POR COMPRAR»
+    stock_negativo?: boolean; // el negocio permite vender sin existencia: «Por comprar» sale en gris
     efectivo_esperado: number | null;
     por_tipo: Record<TipoMovimientoCaja, number>;
     por_metodo: ResumenMetodoInterface[];
@@ -165,6 +166,7 @@ export interface TurnoActualResponseInterface extends Partial<Omit<TurnoDetalleI
     // Lo que quedó en la gaveta al cerrar el anterior: el efectivo no se retira, es el fondo del nuevo turno
     fondo_sugerido?: number | null;
     por_comprar?: PorComprarInterface[];
+    stock_negativo?: boolean; // el negocio permite vender sin existencia: «Por comprar» sale en gris
 }
 
 export interface HistorialTurnosResponseInterface extends PaginaInterface {

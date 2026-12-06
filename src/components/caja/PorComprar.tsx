@@ -1,23 +1,28 @@
 import { ConsumoTurnoInterface, PorComprarInterface } from "../../types/caja";
 import { cantidad, dinero } from "../../utils/formato";
 
+export const AVISO_STOCK_NEGATIVO =
+    "El negocio permite vender sin existencia, así que lo que marca el sistema puede no ser real (puede quedar en negativo). Tome esta lista solo como guía y revise antes de comprar.";
+
 /**
  * Lo que quedó en su mínimo o por debajo: la lista de compras que deja un turno
- * para el siguiente. Lo que está arriba del mínimo no aparece.
+ * para el siguiente. Lo que está arriba del mínimo no aparece. Sale siempre; si el negocio
+ * permite vender sin existencia, en gris y con la explicación.
  */
-export function PorComprar({ productos, titulo = "Por comprar" }: { productos: PorComprarInterface[]; titulo?: string }) {
+export function PorComprar({ productos, titulo = "Por comprar", stockNegativo = false }: { productos: PorComprarInterface[]; titulo?: string; stockNegativo?: boolean }) {
     return (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">{titulo}</h2>
+        <div className={`rounded-xl border border-gray-200 p-5 shadow-sm ${stockNegativo ? "bg-gray-100 text-gray-500 grayscale" : "bg-white"}`}>
+            <h2 className={`mb-1 font-semibold ${stockNegativo ? "text-gray-500" : "text-gray-800"}`}>{titulo}</h2>
             <p className="mb-3 text-xs text-gray-500">Insumos y productos en su mínimo o por debajo</p>
+            {stockNegativo && <p className="mb-3 text-xs italic text-gray-500">{AVISO_STOCK_NEGATIVO}</p>}
             {productos.length === 0
-                ? <p className="text-sm text-green-700">Nada bajo el mínimo</p>
+                ? <p className={`text-sm ${stockNegativo ? "text-gray-500" : "text-green-700"}`}>Nada bajo el mínimo</p>
                 : (
                     <ul className="space-y-2 text-sm">
                         {productos.map(p => (
                             <li key={p.producto_id} className="flex justify-between gap-3">
-                                <span className="text-gray-800">{p.producto}</span>
-                                <span className={`whitespace-nowrap text-right ${p.stock_actual <= 0 ? "text-red-600 font-medium" : "text-amber-700"}`}>
+                                <span className={stockNegativo ? "text-gray-500" : "text-gray-800"}>{p.producto}</span>
+                                <span className={`whitespace-nowrap text-right ${stockNegativo ? "text-gray-500" : p.stock_actual <= 0 ? "text-red-600 font-medium" : "text-amber-700"}`}>
                                     hay {cantidad(p.stock_actual, p.unidad)}
                                     <span className="block text-xs text-gray-400">mín. {cantidad(p.stock_minimo, p.unidad)}</span>
                                 </span>
