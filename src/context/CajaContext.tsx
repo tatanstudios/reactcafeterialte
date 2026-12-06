@@ -8,7 +8,7 @@ import { esErrorDeRed } from "../services/sync";
 import { CatalogosCajaInterface, TurnoActualResponseInterface } from "../types/caja";
 
 // Permisos que dan acceso a la caja del dispositivo (la caja y, más adelante, el POS)
-export const PERMISOS_CAJA = ["caja.abrir", "caja.movimientos", "caja.arqueo", "caja.cerrar", "pos.vender"];
+export const PERMISOS_CAJA = ["caja.abrir", "caja.movimientos", "caja.pedir_movimientos", "caja.arqueo", "caja.cerrar", "pos.vender"];
 
 interface CajaContextType {
     cajaId: number | null;

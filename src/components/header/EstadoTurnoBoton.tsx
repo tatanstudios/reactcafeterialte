@@ -8,7 +8,7 @@ export default function EstadoTurnoBoton() {
     const { hasAnyPermission } = useAuth();
     const { actual } = useCaja();
 
-    if (!hasAnyPermission(["caja.abrir", "caja.movimientos", "caja.arqueo", "caja.cerrar"])) {
+    if (!hasAnyPermission(["caja.abrir", "caja.movimientos", "caja.pedir_movimientos", "caja.arqueo", "caja.cerrar"])) {
         return null;
     }
 

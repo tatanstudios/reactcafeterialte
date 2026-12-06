@@ -216,7 +216,7 @@ const navItems: NavItem[] = [
       {
         name: "Turno actual",
         path: "/caja",
-        permissions: ["caja.abrir", "caja.movimientos", "caja.arqueo", "caja.cerrar"],
+        permissions: ["caja.abrir", "caja.movimientos", "caja.pedir_movimientos", "caja.arqueo", "caja.cerrar"],
       },
       {
         name: "Monitor de cajas",

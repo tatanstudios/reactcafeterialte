@@ -285,7 +285,7 @@ export default function App() {
                   <Route path="/pedidos-especiales" element={<PermissionRoute permission="pedidos.gestionar"><PedidosEspeciales /></PermissionRoute>} />
 
                   { /* CAJA Y TURNOS */}
-                  <Route path="/caja" element={<PermissionRoute permissions={["caja.abrir", "caja.movimientos", "caja.arqueo", "caja.cerrar"]}><CajaTurno /></PermissionRoute>} />
+                  <Route path="/caja" element={<PermissionRoute permissions={["caja.abrir", "caja.movimientos", "caja.pedir_movimientos", "caja.arqueo", "caja.cerrar"]}><CajaTurno /></PermissionRoute>} />
                   <Route path="/caja/cierre" element={<PermissionRoute permission="caja.cerrar"><CajaCierre /></PermissionRoute>} />
                   <Route path="/caja/monitor" element={<PermissionRoute permission="caja.historial"><CajaMonitor /></PermissionRoute>} />
                   <Route path="/caja/historial" element={<PermissionRoute permission="caja.historial"><CajaHistorial /></PermissionRoute>} />
