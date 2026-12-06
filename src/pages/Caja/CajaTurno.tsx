@@ -29,6 +29,8 @@ function Tarjeta({ titulo, valor, color = 'text-gray-800', detalle }: { titulo: 
     );
 }
 
+// Quien está en la caja pide ingresos/egresos; sin caja.movimientos los autoriza el administrador
+const PERMISOS_MOVIMIENTOS = ['caja.movimientos', 'caja.abrir', 'caja.cerrar', 'pos.vender'];
 const botonGrande = 'flex-1 min-w-[140px] rounded-xl px-4 py-4 text-base font-semibold text-white transition disabled:opacity-50';
 
 export default function CajaTurno() {
@@ -237,7 +239,8 @@ export default function CajaTurno() {
             {/* Acciones */}
             <div className="mb-6 flex flex-wrap gap-3">
                 {!actual?.turno_ajeno && <>
-                <CanAccess permission="caja.movimientos">
+                {/* Sin caja.movimientos también salen: al guardar se pide el código de seguridad del administrador */}
+                <CanAccess permissions={PERMISOS_MOVIMIENTOS}>
                     <button type="button" onClick={() => setModalMovimiento('ingreso')} className={`${botonGrande} bg-green-600 hover:bg-green-700`}>+ Ingreso</button>
                     <button type="button" onClick={() => setModalMovimiento('egreso')} className={`${botonGrande} bg-red-600 hover:bg-red-700`}>− Egreso</button>
                 </CanAccess>
@@ -290,7 +293,7 @@ export default function CajaTurno() {
                                     {m.entrada ? '+' : '−'}{dinero(m.monto)}
                                 </span>
                                 {m.manual && !m.anulado && (
-                                    <CanAccess permission="caja.movimientos">
+                                    <CanAccess permissions={PERMISOS_MOVIMIENTOS}>
                                         <button type="button" onClick={() => setAnulando(m)}
                                             className="rounded-md px-2 py-1 text-xs text-red-600 hover:bg-red-50">Anular</button>
                                     </CanAccess>
