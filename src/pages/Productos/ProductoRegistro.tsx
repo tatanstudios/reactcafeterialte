@@ -44,7 +44,7 @@ export default function ProductoRegistro() {
                 />
 
                 {/* Bloques de modificadores (Tipo de leche, Azúcar...): se guardan junto con el producto */}
-                {hasPermission("mesas.configurar") && llevaModificadores(form) && (
+                {(hasPermission("mesas.configurar") || hasPermission("productos.gestionar")) && llevaModificadores(form) && (
                     <div className="mt-6">
                         <ProductoModificadores productoId={null} nombre={form.nombre} pendientes={modificadores} onPendientes={setModificadores} />
                     </div>

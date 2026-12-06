@@ -61,7 +61,7 @@ export default function ProductoEditar() {
                 />
 
                 {/* Bloques de modificadores (Tipo de leche, Salsa...): se guardan al momento, aparte del producto */}
-                {productoId && hasPermission("mesas.configurar") && llevaModificadores(form) && (
+                {productoId && (hasPermission("mesas.configurar") || hasPermission("productos.gestionar")) && llevaModificadores(form) && (
                     <div className="mt-6">
                         <ProductoModificadores productoId={Number(productoId)} nombre={form.nombre} />
                     </div>
