@@ -57,6 +57,7 @@ import CajasConfig from "./pages/Configuracion/Cajas/CajasConfig.tsx";
 import CajaTurno from "./pages/Caja/CajaTurno.tsx";
 import CajaCierre from "./pages/Caja/CajaCierre.tsx";
 import CajaHistorial from "./pages/Caja/CajaHistorial.tsx";
+import CajaMonitor from "./pages/Caja/CajaMonitor.tsx";
 import CajaTurnoDetalle from "./pages/Caja/CajaTurnoDetalle.tsx";
 import PosPage from "./pages/Pos/PosPage.tsx";
 import MapaMesas from "./pages/Mesas/MapaMesas.tsx";
@@ -286,6 +287,7 @@ export default function App() {
                   { /* CAJA Y TURNOS */}
                   <Route path="/caja" element={<PermissionRoute permissions={["caja.abrir", "caja.movimientos", "caja.arqueo", "caja.cerrar"]}><CajaTurno /></PermissionRoute>} />
                   <Route path="/caja/cierre" element={<PermissionRoute permission="caja.cerrar"><CajaCierre /></PermissionRoute>} />
+                  <Route path="/caja/monitor" element={<PermissionRoute permission="caja.historial"><CajaMonitor /></PermissionRoute>} />
                   <Route path="/caja/historial" element={<PermissionRoute permission="caja.historial"><CajaHistorial /></PermissionRoute>} />
                   <Route path="/caja/turnos/:id" element={<PermissionRoute permissions={["caja.historial", "caja.abrir", "caja.cerrar"]}><CajaTurnoDetalle /></PermissionRoute>} />
 

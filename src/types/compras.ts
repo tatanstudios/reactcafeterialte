@@ -160,8 +160,20 @@ export interface CompraInterface {
     pagos?: PagoProveedorInterface[];
 }
 
+// Lo que llegó de un producto en el periodo y cuánto costó (cantidad en su unidad base)
+export interface CompraPorProductoInterface {
+    producto_id: number;
+    producto: string | null;
+    cantidad: number;
+    unidad: string | null;
+    costo: number;
+    costo_promedio: number;
+    compras: number;
+}
+
 export interface ComprasResponseInterface extends PaginaInterface {
-    compras: CompraInterface[];
+    compras: (CompraInterface & { productos?: { producto: string | null; cantidad: number; unidad: string | null; subtotal: number }[] })[];
+    por_producto: CompraPorProductoInterface[];
     totales: { total: number };
 }
 

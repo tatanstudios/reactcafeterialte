@@ -219,6 +219,11 @@ const navItems: NavItem[] = [
         permissions: ["caja.abrir", "caja.movimientos", "caja.arqueo", "caja.cerrar"],
       },
       {
+        name: "Monitor de cajas",
+        path: "/caja/monitor",
+        permissions: ["caja.historial"],
+      },
+      {
         name: "Historial de cierres",
         path: "/caja/historial",
         permissions: ["caja.historial"],

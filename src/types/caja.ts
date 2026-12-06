@@ -174,3 +174,66 @@ export interface HistorialTurnosResponseInterface extends PaginaInterface {
     totales: { turnos: number; ventas: number; faltantes: number; sobrantes: number };
     usuarios: { id: number; nombre: string }[]; // quienes abrieron o cerraron turnos
 }
+
+// ── Monitor de cajas (administrador): cómo va el dinero de todas las cajas en vivo ──
+export interface MonitorMetodoInterface {
+    metodo_pago_id: number | null;
+    nombre: string;
+    afecta_efectivo: boolean;
+    entradas: number;
+    salidas: number;
+    neto: number;
+}
+
+interface MonitorTotalesInterface {
+    ventas: number;
+    devoluciones: number;
+    ingresos: number;
+    egresos: number;
+    num_ventas: number;
+}
+
+export interface MonitorCajaInterface {
+    id: number;
+    nombre: string;
+    activo: boolean;
+    estado: "abierta" | "cerrada";
+    efectivo_en_gaveta: number | null;
+    turno: (MonitorTotalesInterface & {
+        id: number;
+        usuario_apertura: string | null;
+        abierto_at: string;
+        fondo_inicial: number;
+        efectivo_esperado: number;
+        por_metodo: MonitorMetodoInterface[];
+        ventas_por_usuario: { usuario: string | null; cantidad: number; total: number }[];
+        ultimo_arqueo: { fecha: string; total_contado: number; diferencia: number } | null;
+        ultimo_movimiento: string | null;
+    }) | null;
+    ultimo_cierre: {
+        id: number;
+        cerrado_at: string | null;
+        cerro: string | null;
+        total_ventas: number;
+        efectivo_contado: number | null;
+        diferencia: number | null;
+    } | null;
+}
+
+export interface MonitorCajasResponseInterface {
+    fecha: string;
+    generado: string;
+    resumen: {
+        cajas_abiertas: number;
+        cajas: number;
+        efectivo_en_cajas: number;
+        por_metodo_hoy: MonitorMetodoInterface[];
+        ventas_hoy: number;
+        devoluciones_hoy: number;
+        ingresos_hoy: number;
+        egresos_hoy: number;
+        num_ventas_hoy: number;
+    };
+    cajas: MonitorCajaInterface[];
+    cierres_recientes: TurnoInterface[];
+}

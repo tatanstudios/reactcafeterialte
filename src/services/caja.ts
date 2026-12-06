@@ -5,6 +5,7 @@ import {
     CajaInterface,
     CatalogosCajaInterface,
     HistorialTurnosResponseInterface,
+    MonitorCajasResponseInterface,
     MetodoPagoInterface,
     MovimientoCajaInterface,
     TurnoActualResponseInterface,
@@ -78,6 +79,12 @@ export const getHistorialTurnos = async (
     filtros: { desde?: string; hasta?: string; caja_id?: string; usuario_id?: string; estado?: string; page?: number } = {}
 ): Promise<HistorialTurnosResponseInterface> => {
     const { data } = await api.get("/caja/turnos", { params: limpiar(filtros) });
+    return data;
+};
+
+// Monitor de cajas: todas las cajas en vivo, el dinero de hoy y los últimos cierres
+export const getMonitorCajas = async (): Promise<MonitorCajasResponseInterface> => {
+    const { data } = await api.get("/caja/monitor");
     return data;
 };
 

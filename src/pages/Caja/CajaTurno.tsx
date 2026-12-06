@@ -34,7 +34,7 @@ const botonGrande = 'flex-1 min-w-[140px] rounded-xl px-4 py-4 text-base font-se
 export default function CajaTurno() {
     const navigate = useNavigate();
     const { cajaId, cajaFija, elegirCaja, catalogos, actual, cargando } = useCaja();
-    const { user } = useAuth();
+    const { user, hasPermission } = useAuth();
     const {
         turno, guardando,
         modalMovimiento, setModalMovimiento, modalArqueo, setModalArqueo,
@@ -129,7 +129,7 @@ export default function CajaTurno() {
                         </div>
                         {fondoDistinto && (
                             <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-                                Es distinto a lo que quedó ({dinero(quedo!)}). Escribe en observaciones por qué.
+                                Es distinto a lo que quedó ({dinero(quedo!)}). Escribe en observaciones por qué{hasPermission('caja.cambiar_fondo') ? '' : '; al abrir se pedirá el código de seguridad del administrador'}.
                             </p>
                         )}
                         <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">

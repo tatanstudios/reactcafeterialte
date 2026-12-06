@@ -35,6 +35,7 @@ export default function Compras() {
     const [datos, setDatos] = useState<ComprasResponseInterface | null>(null);
     const [proveedores, setProveedores] = useState<ProveedorInterface[]>([]);
     const [recarga, setRecarga] = useState(0);
+    const [vista, setVista] = useState<'compras' | 'productos'>('compras');
 
     const [detalle, setDetalle] = useState<CompraInterface | null>(null);
     const [anulando, setAnulando] = useState(false);
@@ -189,20 +190,57 @@ export default function Compras() {
                 <input className={`${inputClass} max-w-[220px]`} placeholder="N.º de compra o documento" value={buscar} onChange={e => { setBuscar(e.target.value); setPagina(1); }} />
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+            <div className="mb-3 inline-flex rounded-lg bg-gray-100 p-1 text-sm">
+                {([['compras', 'Por compra'], ['productos', 'Por producto: cuánto llegó y cuánto costó']] as const).map(([v, t]) => (
+                    <button key={v} type="button" onClick={() => setVista(v)}
+                        className={`rounded-md px-4 py-2 font-medium ${vista === v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>{t}</button>
+                ))}
+            </div>
+
+            {vista === 'productos' && (
+                <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+                    <table className="w-full text-sm">
+                        <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+                            <tr><th className="px-4 py-3">Producto</th><th className="px-4 py-3 text-right">Llegó</th><th className="px-4 py-3 text-right">Costó</th>
+                                <th className="px-4 py-3 text-right">Costo promedio</th><th className="px-4 py-3 text-right">Compras</th></tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {!datos && <FilaCargando colSpan={5} />}
+                            {datos?.por_producto.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No llegó nada en el periodo</td></tr>}
+                            {datos?.por_producto.map(p => (
+                                <tr key={p.producto_id}>
+                                    <td className="px-4 py-3 font-medium">{p.producto}</td>
+                                    <td className="px-4 py-3 text-right">{cantidad(p.cantidad, p.unidad)}</td>
+                                    <td className="px-4 py-3 text-right font-semibold">{dinero(p.costo)}</td>
+                                    <td className="px-4 py-3 text-right text-gray-500">{dinero(p.costo_promedio, '$', p.costo_promedio < 1 ? 4 : 2)}{p.unidad ? ` / ${p.unidad}` : ''}</td>
+                                    <td className="px-4 py-3 text-right text-gray-500">{p.compras}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                        {datos && datos.por_producto.length > 0 && (
+                            <tfoot><tr className="bg-gray-50 font-semibold"><td colSpan={2} className="px-4 py-3 text-right">Total del periodo (sin anuladas)</td>
+                                <td className="px-4 py-3 text-right">{dinero(datos.por_producto.reduce((a, p) => a + p.costo, 0))}</td><td colSpan={2}></td></tr></tfoot>
+                        )}
+                    </table>
+                    <p className="px-4 py-2 text-xs text-gray-400">Las cantidades van en la unidad del inventario (lo comprado por quintal o docena se suma en libras o unidades). El costo no incluye IVA.</p>
+                </div>
+            )}
+
+            {vista === 'compras' && <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
                 <table className="w-full text-sm">
                     <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
-                        <tr><th className="px-4 py-3">Compra</th><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Proveedor</th><th className="px-4 py-3">Documento</th>
+                        <tr><th className="px-4 py-3">Compra</th><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Proveedor</th><th className="px-4 py-3">Qué llegó</th><th className="px-4 py-3">Documento</th>
                             <th className="px-4 py-3">Condición</th><th className="px-4 py-3 text-right">Total</th><th className="px-4 py-3 text-right">Saldo</th></tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                        {!datos && <FilaCargando colSpan={7} />}
-                        {datos?.compras.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">No hay compras en el periodo</td></tr>}
+                        {!datos && <FilaCargando colSpan={8} />}
+                        {datos?.compras.length === 0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-500">No hay compras en el periodo</td></tr>}
                         {datos?.compras.map(c => (
                             <tr key={c.id} onClick={() => abrir(c.id)} className={`cursor-pointer hover:bg-gray-50 ${c.estado === 'anulada' ? 'text-gray-400' : ''}`}>
                                 <td className="px-4 py-3 font-medium">{c.numero}{c.estado === 'anulada' && <span className="ml-2"><StatusBadge tone="danger">Anulada</StatusBadge></span>}</td>
                                 <td className="px-4 py-3">{fechaCorta(c.fecha)}</td>
                                 <td className="px-4 py-3">{c.proveedor}</td>
+                                <td className="px-4 py-3 text-gray-600">{c.productos?.map(i => `${cantidad(i.cantidad, i.unidad)} ${i.producto}`).join(', ')}</td>
                                 <td className="px-4 py-3">{TIPOS_DOCUMENTO[c.tipo_documento]} {c.numero_documento ?? ''}</td>
                                 <td className="px-4 py-3">{c.condicion === 'contado' ? 'Contado' : 'Crédito'}</td>
                                 <td className="px-4 py-3 text-right font-semibold">{dinero(c.total)}</td>
@@ -211,11 +249,11 @@ export default function Compras() {
                         ))}
                     </tbody>
                     {datos && datos.compras.length > 0 && (
-                        <tfoot><tr className="bg-gray-50 font-semibold"><td colSpan={5} className="px-4 py-3 text-right">Total del periodo (sin anuladas)</td><td className="px-4 py-3 text-right">{dinero(datos.totales.total)}</td><td></td></tr></tfoot>
+                        <tfoot><tr className="bg-gray-50 font-semibold"><td colSpan={6} className="px-4 py-3 text-right">Total del periodo (sin anuladas)</td><td className="px-4 py-3 text-right">{dinero(datos.totales.total)}</td><td></td></tr></tfoot>
                     )}
                 </table>
                 {datos && <Paginacion pagina={datos.pagina} totalPaginas={datos.total_paginas} total={datos.total} onCambiar={setPagina} />}
-            </div>
+            </div>}
             <ListadoComprasModal abierto={listado} onClose={cerrarListado} />
         </div>
     );
