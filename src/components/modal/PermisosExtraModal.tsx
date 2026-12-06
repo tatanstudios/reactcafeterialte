@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 
 import { getPermisosUsuario, guardarPermisosUsuario, PermisosUsuarioInterface } from "../../services/seguridad";
 import { mensajeError } from "../../utils/formato";
+import { sinTildes } from "../../utils/texto";
 
 /**
  * Permisos extra de UNA persona, además de los de su rol: por ejemplo, darle a un mesero
@@ -49,9 +50,10 @@ export default function PermisosExtraModal({ usuarioId, onClose, onGuardado }: {
         }
     };
 
-    const t = buscar.trim().toLowerCase();
+    // Sin tildes: «catalogo» encuentra «Catálogo»
+    const t = sinTildes(buscar.trim());
     const modulos = (datos?.modulos ?? [])
-        .map((m) => ({ ...m, permisos: m.permisos.filter((p) => !t || p.descripcion.toLowerCase().includes(t) || m.modulo.toLowerCase().includes(t)) }))
+        .map((m) => ({ ...m, permisos: m.permisos.filter((p) => !t || sinTildes(p.descripcion).includes(t) || sinTildes(m.modulo).includes(t)) }))
         .filter((m) => m.permisos.length > 0);
 
     return (
