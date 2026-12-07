@@ -59,7 +59,8 @@ export interface LineaCompraPayload {
     producto_id: number;
     unidad_medida_id?: number | null;
     cantidad: number;
-    costo_unitario: number;
+    costo_unitario?: number;
+    costo_total?: number;         // compras: lo que costó todo lo que llegó (no se multiplica)
     orden_detalle_id?: number | null;
 }
 

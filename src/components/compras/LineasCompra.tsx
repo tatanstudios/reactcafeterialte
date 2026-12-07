@@ -12,6 +12,7 @@ export interface LineaCompra {
     unidad_medida_id: number | null;
     cantidad: string;
     costo_unitario: string;
+    costo_total?: string;         // compras: lo que costó todo lo que llegó (no se multiplica)
     orden_detalle_id?: number | null;
     pendiente?: number;           // lo que falta recibir de la orden (en la unidad de la línea)
 }
@@ -22,6 +23,7 @@ interface Props {
     unidades: UnidadCompraInterface[];
     onChange: (lineas: LineaCompra[]) => void;
     bloquearProductos?: boolean;  // recepción de una orden: no se agregan productos nuevos
+    costoTotal?: boolean;         // se escribe el costo total de la línea en vez del unitario (compras)
 }
 
 // Filtro del buscador: se recuerda el último que usaste
@@ -41,10 +43,12 @@ const leerTipo = () => {
     }
 };
 
-export const subtotalLinea = (l: LineaCompra) => Math.round(Number(l.cantidad || 0) * Number(l.costo_unitario || 0) * 100) / 100;
+export const subtotalLinea = (l: LineaCompra) => l.costo_total !== undefined
+    ? Math.round(Number(l.costo_total || 0) * 100) / 100
+    : Math.round(Number(l.cantidad || 0) * Number(l.costo_unitario || 0) * 100) / 100;
 
 // Productos de una orden o compra: unidad de compra con su conversión a la unidad del inventario
-export default function LineasCompra({ lineas, productos, unidades, onChange, bloquearProductos = false }: Props) {
+export default function LineasCompra({ lineas, productos, unidades, onChange, bloquearProductos = false, costoTotal = false }: Props) {
     const [busqueda, setBusqueda] = useState("");
     const [tipo, setTipo] = useState(leerTipo);
     const [abierto, setAbierto] = useState(false);
@@ -79,6 +83,7 @@ export default function LineasCompra({ lineas, productos, unidades, onChange, bl
             onChange([...lineas, {
                 clave, producto_id: p.id, unidad_medida_id: p.unidad_medida_id,
                 cantidad: "", costo_unitario: p.costo_unitario ? String(p.costo_unitario) : "",
+                ...(costoTotal ? { costo_total: "" } : {}),
             }]);
         }
         setBusqueda("");
@@ -89,6 +94,8 @@ export default function LineasCompra({ lineas, productos, unidades, onChange, bl
 
     // Al cambiar la unidad se ajusta el costo para que siga representando lo mismo
     const cambiarUnidad = (l: LineaCompra, nueva: number) => {
+        // Con costo total no hay nada que ajustar: lo que costó todo sigue igual
+        if (l.costo_total !== undefined) return cambiar(l.clave, { unidad_medida_id: nueva });
         const antes = unidades.find((u) => u.id === l.unidad_medida_id);
         const despues = unidades.find((u) => u.id === nueva);
         const costo = Number(l.costo_unitario || 0);
@@ -136,8 +143,8 @@ export default function LineasCompra({ lineas, productos, unidades, onChange, bl
                                 <th className="px-3 py-2">Producto</th>
                                 <th className="px-3 py-2 w-32">Unidad</th>
                                 <th className="px-3 py-2 w-28">Cantidad</th>
-                                <th className="px-3 py-2 w-32">Costo unitario</th>
-                                <th className="px-3 py-2 w-24 text-right">Subtotal</th>
+                                <th className="px-3 py-2 w-32">{costoTotal ? "Costo total" : "Costo unitario"}</th>
+                                <th className="px-3 py-2 w-24 text-right">{costoTotal ? "Sale a" : "Subtotal"}</th>
                                 <th className="w-10"></th>
                             </tr>
                         </thead>
@@ -177,11 +184,26 @@ export default function LineasCompra({ lineas, productos, unidades, onChange, bl
                                                 value={l.cantidad} onChange={(v) => cambiar(l.clave, { cantidad: v })} />
                                         </td>
                                         <td className="px-3 py-2">
-                                            <MoneyInput prefix="$" decimals={4} value={l.costo_unitario} onChange={(v) => cambiar(l.clave, { costo_unitario: v })} />
-                                            {/* El costo es por la unidad elegida: con «Fardo» es lo que cuesta un fardo */}
-                                            {unidad && base && unidad.id !== base.id && <p className="mt-1 text-xs text-gray-500">por {unidad.nombre}</p>}
+                                            {l.costo_total !== undefined ? (
+                                                // Lo que costó todo lo que llegó: 10 Coca-Colas por $10 (no se multiplica)
+                                                <MoneyInput prefix="$" decimals={2} placeholder="¿Cuánto costó todo?"
+                                                    className={l.costo_total.trim() === "" ? "!border-red-300 bg-red-50" : ""}
+                                                    value={l.costo_total} onChange={(v) => cambiar(l.clave, { costo_total: v })} />
+                                            ) : (
+                                                <>
+                                                    <MoneyInput prefix="$" decimals={4} value={l.costo_unitario} onChange={(v) => cambiar(l.clave, { costo_unitario: v })} />
+                                                    {/* El costo es por la unidad elegida: con «Fardo» es lo que cuesta un fardo */}
+                                                    {unidad && base && unidad.id !== base.id && <p className="mt-1 text-xs text-gray-500">por {unidad.nombre}</p>}
+                                                </>
+                                            )}
                                         </td>
-                                        <td className="px-3 py-2 pt-4 text-right font-semibold">{dinero(sub)}</td>
+                                        <td className="px-3 py-2 pt-4 text-right font-semibold">
+                                            {l.costo_total !== undefined
+                                                ? (cant > 0 && sub > 0
+                                                    ? <>{dinero(sub / cant, "$", sub / cant < 1 ? 4 : 2)}<span className="block text-xs font-normal text-gray-500">c/{unidad?.abreviatura ?? "u"}</span></>
+                                                    : <span className="text-gray-400">—</span>)
+                                                : dinero(sub)}
+                                        </td>
                                         <td className="px-1 py-2">
                                             <button type="button" onClick={() => onChange(lineas.filter((x) => x.clave !== l.clave))}
                                                 className="mt-1 h-9 w-9 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600" aria-label="Quitar">✕</button>

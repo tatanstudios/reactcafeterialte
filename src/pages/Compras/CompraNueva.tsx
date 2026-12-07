@@ -70,6 +70,8 @@ export default function CompraNueva() {
                 setLineas((o.items ?? []).filter(i => i.pendiente > 0).map(i => ({
                     clave: `o${i.id}`, producto_id: i.producto_id, unidad_medida_id: i.unidad_medida_id,
                     cantidad: String(i.pendiente), costo_unitario: String(i.costo_unitario),
+                    // Se escribe lo que costó todo; de la orden se propone pendiente × costo pactado
+                    costo_total: String(Math.round(i.pendiente * i.costo_unitario * 100) / 100),
                     orden_detalle_id: i.id, pendiente: i.pendiente,
                 })));
             }).catch(e => toast.error(mensajeError(e, 'No se pudo cargar la orden')));
@@ -109,6 +111,7 @@ export default function CompraNueva() {
     if (!proveedorId && condicion === 'credito') errores.push('Para comprar al crédito elige el proveedor');
     if (lineas.length === 0) errores.push('Agrega al menos un producto');
     if (lineas.some(l => Number(l.cantidad || 0) <= 0)) errores.push('Falta la cantidad de algún producto (marcada en rojo)');
+    if (lineas.some(l => l.costo_total !== undefined && l.costo_total.trim() === '')) errores.push('Falta cuánto costó en total algún producto (marcado en rojo)');
     if (diferencia !== 0) errores.push(`El total no cuadra con la factura: diferencia de ${dinero(Math.abs(diferencia))}. Revisa cantidades y costos.`);
     if (condicion === 'contado' && origenPago === 'caja' && !turnoAbierto) errores.push('Abre el turno de caja o marca el pago como fuera de caja');
     if (condicion === 'contado' && metodo?.requiere_referencia && !referencia.trim()) errores.push(`${metodo.nombre} requiere referencia`);
@@ -123,7 +126,8 @@ export default function CompraNueva() {
                 impuesto: 0, observaciones: observaciones.trim() || undefined,
                 items: lineas.map(l => ({
                     producto_id: l.producto_id, unidad_medida_id: l.unidad_medida_id, cantidad: Number(l.cantidad),
-                    costo_unitario: Number(l.costo_unitario || 0), orden_detalle_id: l.orden_detalle_id ?? null,
+                    ...(l.costo_total !== undefined ? { costo_total: Number(l.costo_total || 0) } : { costo_unitario: Number(l.costo_unitario || 0) }),
+                    orden_detalle_id: l.orden_detalle_id ?? null,
                 })),
                 pago: condicion === 'contado'
                     ? { origen: origenPago, caja_id: origenPago === 'caja' ? cajaId : null, metodo_pago_id: metodoId ?? undefined, referencia: referencia.trim() || undefined }
@@ -174,8 +178,8 @@ export default function CompraNueva() {
 
                     <div className="rounded-xl border border-gray-200 bg-white p-5">
                         <h2 className="mb-3 font-semibold text-gray-800">Productos</h2>
-                        <LineasCompra lineas={lineas} productos={productos} unidades={unidades} onChange={setLineas} />
-                        {lineas.length === 0 && <p className="mt-3 text-sm text-gray-500">Busca y agrega lo que llegó. El costo es por la unidad de compra (por ejemplo, por quintal).</p>}
+                        <LineasCompra lineas={lineas} productos={productos} unidades={unidades} onChange={setLineas} costoTotal />
+                        {lineas.length === 0 && <p className="mt-3 text-sm text-gray-500">Busca y agrega lo que llegó. En «Costo total» va lo que costó todo lo que llegó de ese producto (10 Coca-Colas por $10): no se multiplica.</p>}
                     </div>
 
                     <FormField label="Observaciones">
