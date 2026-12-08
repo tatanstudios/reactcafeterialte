@@ -24,7 +24,9 @@ export default function CajaCierre() {
 
     const [contado, setContado] = useState('');
     const [observaciones, setObservaciones] = useState('');
-    const { user, setUser } = useAuth();
+    const { user, setUser, hasPermission } = useAuth();
+    // Sin «caja.contar_cierre» (el mesero) no escribe lo contado: el turno se cierra con lo esperado
+    const cuenta = hasPermission('caja.contar_cierre');
     const [confirmando, setConfirmando] = useState(false);
     const [guardando, setGuardando] = useState(false);
     const [resultado, setResultado] = useState<TurnoDetalleInterface | null>(null);
@@ -89,15 +91,15 @@ export default function CajaCierre() {
 
     const turno = actual.turno;
     const resumen = actual.resumen!;
-    const total = Number(contado || 0);
     const ciego = resumen.efectivo_esperado === null;
+    const total = cuenta ? Number(contado || 0) : (resumen.efectivo_esperado ?? 0);
     const diferencia = ciego ? null : total - resumen.efectivo_esperado!;
 
     const cerrar = async () => {
         setGuardando(true);
         try {
             const res = await cerrarTurno(turno.id, {
-                efectivo_contado: total,
+                efectivo_contado: cuenta ? total : undefined,
                 observaciones: observaciones.trim() || undefined,
             });
             toast.success(res.message);
@@ -118,7 +120,7 @@ export default function CajaCierre() {
                 <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[9999] p-4">
                     <div className="bg-white rounded-xl p-6 w-full max-w-sm shadow-xl space-y-4 text-center">
                         <h2 className="text-lg font-semibold">¿Cerrar el turno?</h2>
-                        <p className="text-sm text-gray-600">Efectivo contado</p>
+                        <p className="text-sm text-gray-600">{cuenta ? 'Efectivo contado' : 'Se cierra con el efectivo esperado'}</p>
                         <p className="text-3xl font-bold text-gray-900">{dinero(total)}</p>
                         <p className="text-xs text-gray-500">Después de cerrar no se pueden registrar más movimientos en este turno.</p>
                         <div className="flex gap-2">
@@ -141,6 +143,13 @@ export default function CajaCierre() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-6">
+                {!cuenta ? (
+                <div className="rounded-xl border border-green-200 bg-green-50 p-6 shadow-sm">
+                    <h2 className="mb-1 text-lg font-semibold text-gray-800">Efectivo esperado en la gaveta</h2>
+                    <p className="mb-3 text-sm text-gray-600">El turno se cierra con este monto (incluye el fondo inicial). El dinero se queda en la caja: es el fondo del siguiente turno.</p>
+                    <p className="text-3xl font-bold text-green-700">{ciego ? '—' : dinero(resumen.efectivo_esperado)}</p>
+                </div>
+                ) : (
                 <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 className="mb-1 text-lg font-semibold text-gray-800">Cuenta el efectivo de la gaveta</h2>
                     <p className="mb-4 text-sm text-gray-500">Escribe el total de la gaveta. Incluye el fondo inicial; las ventas con tarjeta o transferencia no se cuentan aquí. El dinero se queda en la caja: es el fondo del siguiente turno.</p>
@@ -149,6 +158,7 @@ export default function CajaCierre() {
                         <MoneyInput value={contado} onChange={setContado} prefix="$" placeholder="0.00" />
                     </div>
                 </div>
+                )}
                 {/* Sale también en el ticket de cierre para que el siguiente turno haga la compra */}
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <PorComprar productos={resumen.por_comprar ?? []} stockNegativo={resumen.stock_negativo} />
@@ -171,8 +181,8 @@ export default function CajaCierre() {
                             <div className="flex justify-between"><dt className="text-gray-500">Egresos</dt><dd>-{dinero(resumen.totales.egresos + resumen.totales.devoluciones)}</dd></div>
                             <hr />
                             {!ciego && <div className="flex justify-between font-medium"><dt>Efectivo esperado</dt><dd>{dinero(resumen.efectivo_esperado)}</dd></div>}
-                            <div className="flex justify-between font-medium"><dt>Efectivo contado</dt><dd>{dinero(total)}</dd></div>
-                            {diferencia !== null && (
+                            {cuenta && <div className="flex justify-between font-medium"><dt>Efectivo contado</dt><dd>{dinero(total)}</dd></div>}
+                            {cuenta && diferencia !== null && (
                                 <div className={`flex justify-between font-semibold ${Math.abs(diferencia) < 0.005 ? 'text-green-700' : diferencia < 0 ? 'text-red-600' : 'text-amber-600'}`}>
                                     <dt>{Math.abs(diferencia) < 0.005 ? 'Cuadra' : diferencia < 0 ? 'Faltante' : 'Sobrante'}</dt>
                                     <dd>{dinero(Math.abs(diferencia))}</dd>
@@ -195,7 +205,7 @@ export default function CajaCierre() {
                                 </button>
                             </div>
                         )}
-                        <button type="button" onClick={() => setConfirmando(true)} disabled={cola.length > 0 || !enLinea || contado === ''}
+                        <button type="button" onClick={() => setConfirmando(true)} disabled={cola.length > 0 || !enLinea || (cuenta && contado === '')}
                             className="w-full py-4 text-base font-semibold text-white bg-gray-900 hover:bg-black rounded-xl transition disabled:opacity-40">
                             Cerrar turno
                         </button>
