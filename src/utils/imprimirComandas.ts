@@ -28,6 +28,7 @@ export const imprimirComandasNavegador = (comandas: ComandaInterface[], copia = 
             <p class="alto">${escapar(nombre)}</p>
             <p>Solicitud de producción</p>
             ${c.area ? `<p class="alto espacio">** ${escapar(c.area.toUpperCase())} **</p>` : ""}
+            ${c.para_llevar || c.terminal_tipo === "caja" ? `<p class="alto espacio">** PARA LLEVAR **</p>` : ""}
             <p class="izq espacio">${escapar(lugar(c))}</p>
             ${c.notas ? `<p class="izq">Nota: ${escapar(c.notas)}</p>` : ""}
             <p class="izq espacio">${escapar(fecha(c.enviada_at))}</p>

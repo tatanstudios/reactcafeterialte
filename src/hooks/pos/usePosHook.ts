@@ -8,7 +8,7 @@ import { esErrorDeRed } from '../../services/sync';
 import { guardarCache, leerCache } from '../../utils/offlineDb';
 import { construirVentaOffline } from '../../utils/ventaOffline';
 import { getConfiguracionNegocio } from '../../services/configuracion';
-import { getCatalogoPos, guardarPrecuenta, ItemVentaPayload, registrarVenta } from '../../services/pos';
+import { cancelarPrecuenta, getCatalogoPos, guardarPrecuenta, ItemVentaPayload, registrarVenta } from '../../services/pos';
 import { imprimirVentaServidor, intentarImpresion, reintentarTrabajo } from '../../services/impresion';
 import { comandasDeMostrador, imprimirComandasNavegador } from '../../utils/imprimirComandas';
 import { calcularCarrito, claveDe, itemDeLinea } from '../../utils/carrito';
@@ -488,6 +488,11 @@ export function usePosHook() {
                 ? await agregarAPedidoMostrador(agregandoA.ticket_id, items)
                 : await crearPedidoMostrador({ uuid: uuidPedido.current, caja_id: cajaId, nombre: (nombre ?? '').trim(), items });
             uuidPedido.current = nuevoUuid();
+            // La precuenta pasó a pedido por cobrar: se quita de «En espera» para no cobrarla dos veces
+            if (carrito.precuenta?.tipo === 'precuenta') {
+                await cancelarPrecuenta(carrito.precuenta.id, 'Se envió como comanda por cobrar')
+                    .catch(() => toast.error(`No se pudo quitar la precuenta ${carrito.precuenta?.numero} de «En espera»: cancélala a mano`));
+            }
             // Si la térmica no imprimió, las comandas salen desde el navegador
             if (res.impresion.errores.length || res.impresion.sin_impresora) imprimirComandasNavegador(res.impresion.comandas, false, negocio?.nombre);
             toast.success(res.message);

@@ -111,7 +111,8 @@ export default function PosPage() {
 
     const enviarComanda = () => {
         if (pos.agregandoA) pos.enviarPedido();
-        else setNombreComanda('');
+        // Una precuenta ya tiene el nombre del cliente
+        else setNombreComanda(pos.carrito.precuenta?.nombre ?? '');
     };
 
     const maxDescuento = Number(pos.negocio?.descuento_max_sin_autorizacion ?? 10);
@@ -231,6 +232,7 @@ export default function PosPage() {
                         onGuardarPrecuenta={() => setNombrePrecuenta(pos.carrito.precuenta?.nombre ?? '')}
                         onVaciar={pos.vaciar}
                         onCobrar={() => pos.setCobrando(true)}
+                        enLinea={pos.enLinea}
                     />
                 </aside>
             </div>

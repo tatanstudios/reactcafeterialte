@@ -24,6 +24,9 @@ interface Props {
     onGuardarPrecuenta: () => void;
     onVaciar: () => void;
     onCobrar: () => void;
+    // Con conexión no se cobra directo: primero se envía la comanda y se cobra en «Por cobrar»
+    // (como en las mesas). Directo solo la entrega de un pedido especial, o sin conexión
+    enLinea: boolean;
     // Cliente de la venta (crédito, ticket a su nombre, historial). Sin estas, no se puede cambiar
     onElegirCliente?: () => void;
     onQuitarCliente?: () => void;
@@ -33,10 +36,11 @@ interface Props {
 export default function CarritoPanel({
     lineas, totales, precuenta, cliente, tieneDescuentoGlobal, puedeDescontar, puedePrecuentas,
     onCantidad, onEditarCantidad, onDescuentoLinea, onDescuentoGlobal, onGuardarPrecuenta, onVaciar, onCobrar,
-    onEditarLinea, onIngredientes, agregandoA, onEnviarComanda, onNoAgregar, onElegirCliente, onQuitarCliente,
+    onEditarLinea, onIngredientes, agregandoA, onEnviarComanda, onNoAgregar, onElegirCliente, onQuitarCliente, enLinea,
 }: Props) {
     const vacio = lineas.length === 0;
     const especial = precuenta?.tipo === "especial";
+    const cobroDirecto = especial || !enLinea;
     const anticipo = especial ? precuenta?.anticipo ?? 0 : 0;
 
     return (
@@ -181,17 +185,22 @@ export default function CarritoPanel({
                         {precuenta ? "Actualizar precuenta" : "En espera"}
                     </button>
                 )}
-                {!precuenta && (
+                {!especial && (
                     <button type="button" onClick={onEnviarComanda} disabled={vacio} title="Sale a cocina o barra ahora y se cobra cuando el cliente recoja"
-                        className="py-5 rounded-xl border-2 border-blue-600 bg-white text-base font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-40">
-                        Enviar comanda
+                        className={`${cobroDirecto ? "border-2 border-blue-600 bg-white text-base text-blue-700 hover:bg-blue-50" : "col-span-2 bg-blue-600 text-xl text-white hover:bg-blue-700"} py-5 rounded-xl font-bold disabled:opacity-40`}>
+                        Enviar comanda {vacio || cobroDirecto ? "" : dinero(totales.total)}
                     </button>
                 )}
-                <button type="button" onClick={onCobrar} disabled={vacio}
-                    className={`${precuenta ? "col-span-2" : ""} py-5 rounded-xl bg-blue-600 text-xl font-bold text-white hover:bg-blue-700 active:scale-[0.99] disabled:opacity-40`}>
-                    {especial ? "Entregar y cobrar" : "Cobrar"} {vacio ? "" : dinero(Math.max(totales.total - anticipo, 0))}
-                </button>
+                {cobroDirecto && (
+                    <button type="button" onClick={onCobrar} disabled={vacio}
+                        className={`${especial ? "col-span-2" : ""} py-5 rounded-xl bg-blue-600 text-xl font-bold text-white hover:bg-blue-700 active:scale-[0.99] disabled:opacity-40`}>
+                        {especial ? "Entregar y cobrar" : "Cobrar"} {vacio ? "" : dinero(Math.max(totales.total - anticipo, 0))}
+                    </button>
+                )}
             </div>
+            )}
+            {!agregandoA && !cobroDirecto && !vacio && (
+                <p className="px-4 pb-4 -mt-2 text-xs text-gray-500">Primero se envía la comanda; después se cobra en «Por cobrar».</p>
             )}
         </div>
     );

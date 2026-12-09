@@ -81,6 +81,7 @@ export interface ComandaInterface {
     orden_id: number;
     terminal: string;
     terminal_tipo?: string; // mesa, caja…
+    para_llevar?: boolean;  // pedido de mostrador o terminal en zona «Mostrador»
     cuenta?: string | null; // "Ticket 1", "Juan"
     area: string | null;
     color: string;

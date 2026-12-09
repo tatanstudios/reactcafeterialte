@@ -127,7 +127,11 @@ export default function CajaTurno() {
                         )}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">Fondo inicial</label>
-                            <MoneyInput value={fondo} onChange={setFondo} prefix="$" placeholder="0.00" />
+                            {/* Sin «caja.cambiar_fondo» (el mesero) no se cambia: abre con lo que quedó, o $0 la primera vez */}
+                            <MoneyInput value={fondo} onChange={setFondo} prefix="$" placeholder="0.00" disabled={!hasPermission('caja.cambiar_fondo')} />
+                            {!hasPermission('caja.cambiar_fondo') && (
+                                <p className="mt-1 text-xs text-gray-500">Solo el administrador puede cambiar el fondo inicial.</p>
+                            )}
                         </div>
                         {fondoDistinto && (
                             <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
