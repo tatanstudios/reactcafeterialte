@@ -170,17 +170,12 @@ export default function MesasConfig() {
                     <FormField label="Nombre" required>
                         <input className={inputClass} value={terminal.nombre ?? ''} maxLength={60} autoFocus onChange={e => setTerminal(t => t && { ...t, nombre: e.target.value })} />
                     </FormField>
-                    <FormField label="Tipo">
-                        <select className={inputClass} value={terminal.tipo} onChange={e => setTerminal(t => t && { ...t, tipo: e.target.value as TerminalConfigInterface['tipo'] })}>
-                            {Object.entries(TIPOS).map(([v, txt]) => <option key={v} value={v}>{txt}</option>)}
-                        </select>
-                    </FormField>
+                    {/* Las terminales que se crean aquí son mesas. La de venta rápida de cada caja se crea
+                        sola la primera vez que se usa, con la caja asignada al usuario: no se elige caja */}
                     {terminal.tipo === 'caja' && (
-                        <FormField label="Caja" hint="Abre la venta rápida de mostrador">
-                            <select className={inputClass} value={terminal.caja_id ?? catalogos?.cajas[0]?.id ?? ''} onChange={e => setTerminal(t => t && { ...t, caja_id: Number(e.target.value) })}>
-                                {catalogos?.cajas.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                            </select>
-                        </FormField>
+                        <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
+                            Venta rápida de mostrador{terminal.caja_id ? ` de ${catalogos?.cajas.find(c => c.id === terminal.caja_id)?.nombre ?? 'su caja'}` : ''}. Se creó sola al usar la venta rápida.
+                        </p>
                     )}
                     <FormField label="Zona">
                         <input className={inputClass} list="zonas" value={terminal.zona ?? ''} maxLength={60} onChange={e => setTerminal(t => t && { ...t, zona: e.target.value })} />
