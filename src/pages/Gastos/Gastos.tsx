@@ -9,6 +9,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import FormField, { inputClass } from '../../components/form/FormField';
 import MotivoModal from '../../components/modal/MotivoModal';
 import GastoModal from '../../components/gastos/GastoModal';
+import DocumentoRegistradoModal, { DocumentoRegistrado } from '../../components/common/DocumentoRegistradoModal';
 import { useAuth } from '../../context/AuthContext';
 import { useCaja } from '../../context/CajaContext';
 import {
@@ -26,7 +27,8 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 export default function Gastos() {
     const [params, setParams] = useSearchParams();
     const { hasPermission } = useAuth();
-    const { actual, refrescar } = useCaja();
+    const { actual, refrescar, cajaId } = useCaja();
+    const [registrado, setRegistrado] = useState<DocumentoRegistrado | null>(null);
     const puedeRegistrar = hasPermission('gastos.registrar');
     const puedeVer = hasPermission('gastos.ver');
     const puedeCategorias = hasPermission('gastos.categorias');
@@ -118,7 +120,19 @@ export default function Gastos() {
     return (
         <div className="p-6">
             <GastoModal isOpen={nuevo} categorias={categorias.filter(c => c.activo)} onClose={() => setNuevo(false)}
-                onSaved={g => { setNuevo(false); setDetalle(g); setRecarga(r => r + 1); }} />
+                onSaved={g => {
+                    setNuevo(false);
+                    setRecarga(r => r + 1);
+                    setRegistrado({
+                        tipo: 'gasto', id: g.id, numero: g.numero, total: Number(g.monto),
+                        filas: [
+                            ['Categoría', g.categoria ?? ''],
+                            ...(g.descripcion ? [['Descripción', g.descripcion] as [string, string]] : []),
+                            ['Pago', g.origen === 'caja' ? `${g.metodo ?? 'Efectivo'} de la caja` : `Fuera de caja${g.metodo ? ` · ${g.metodo}` : ''}`],
+                        ],
+                    });
+                }} />
+            <DocumentoRegistradoModal documento={registrado} cajaId={cajaId ?? null} onCerrar={() => setRegistrado(null)} />
             <MotivoModal isOpen={anulando} titulo={`Anular gasto ${detalle?.numero ?? ''}`}
                 descripcion={detalle?.origen === 'caja' ? 'El dinero vuelve a la caja del turno. Queda en auditoría.' : 'Queda en auditoría.'}
                 textoConfirmar="Anular gasto" isLoading={guardando} onClose={() => setAnulando(false)} onConfirm={anular} />

@@ -7,6 +7,7 @@ import PageHeader from '../../components/common/PageHeader';
 import FormField, { inputClass } from '../../components/form/FormField';
 import MoneyInput from '../../components/form/MoneyInput';
 import SelectBuscador from '../../components/form/SelectBuscador';
+import DocumentoRegistradoModal, { DocumentoRegistrado } from '../../components/common/DocumentoRegistradoModal';
 import LineasCompra, { LineaCompra, subtotalLinea } from '../../components/compras/LineasCompra';
 import { useAuth } from '../../context/AuthContext';
 import { useCaja } from '../../context/CajaContext';
@@ -51,6 +52,7 @@ export default function CompraNueva() {
     const [metodoId, setMetodoId] = useState<number | null>(null);
     const [referencia, setReferencia] = useState('');
     const [guardando, setGuardando] = useState(false);
+    const [registrada, setRegistrada] = useState<DocumentoRegistrado | null>(null);
     const [uuid] = useState(nuevoUuid);
 
     useEffect(() => {
@@ -133,9 +135,15 @@ export default function CompraNueva() {
                     ? { origen: origenPago, caja_id: origenPago === 'caja' ? cajaId : null, metodo_pago_id: metodoId ?? undefined, referencia: referencia.trim() || undefined }
                     : undefined,
             });
-            toast.success(res.message);
             refrescar();
-            navigate(`/compras?ver=${res.compra.id}`);
+            setRegistrada({
+                tipo: 'compra', id: res.compra.id, numero: res.compra.numero, total: Number(res.compra.total),
+                filas: [
+                    ['Proveedor', res.compra.proveedor ?? 'Sin proveedor'],
+                    ['Pago', condicion === 'credito' ? 'Crédito' : origenPago === 'caja' ? `${metodo?.nombre ?? 'Efectivo'} de la caja` : `Fuera de caja${metodo ? ` · ${metodo.nombre}` : ''}`],
+                    ['Productos', String(lineas.length)],
+                ],
+            });
         } catch (e) {
             toast.error(mensajeError(e, 'No se pudo registrar la compra'));
         } finally {
@@ -147,6 +155,9 @@ export default function CompraNueva() {
         <div className="p-6">
             <PageHeader title={orden ? `Recibir orden ${orden.numero}` : 'Registrar compra'} backTo={orden ? '/compras/ordenes' : '/compras'}
                 subtitle="La mercadería entra al inventario y actualiza el costo promedio" />
+
+            <DocumentoRegistradoModal documento={registrada} cajaId={cajaId ?? null}
+                onCerrar={() => { const id = registrada?.id; setRegistrada(null); navigate(`/compras?ver=${id}`); }} />
 
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
                 <div className="space-y-6">

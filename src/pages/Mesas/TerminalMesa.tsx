@@ -20,7 +20,7 @@ import { imprimirVentaServidor } from '../../services/impresion';
 import {
     abrirTerminal, actualizarItem, agregarItems, anularComanda, cerrarOrden, cobrarOrden, crearTicket, dividirItem,
     eliminarTicket, entregarComanda, enviarComanda, entregarItems, getCatalogoMesas, getMapa, getTerminal, imprimirComanda, moverItems,
-    quitarItem, renombrarTicket, ResultadoImpresion, trasladarOrden,
+    quitarItem, renombrarTicket, ResultadoImpresion, trasladarOrden, moverCuentaAMesa,
 } from '../../services/mesas';
 import { montoDescuento } from '../../utils/carrito';
 import { nuevoUuid } from '../../utils/cajaDispositivo';
@@ -79,6 +79,8 @@ export default function TerminalMesa() {
     const [pidiendoDescuento, setPidiendoDescuento] = useState(false);
     const [liberando, setLiberando] = useState(false);
     const [trasladando, setTrasladando] = useState<TerminalMapaInterface[] | null>(null);
+    // Con cuenta: se mueve solo esa cuenta (a una mesa libre u ocupada); sin ella, la mesa completa
+    const [cuentaAMover, setCuentaAMover] = useState<{ id: number; nombre: string } | null>(null);
     const [renombrando, setRenombrando] = useState<{ id: number; nombre: string } | null>(null);
     // Cuenta abierta por error que se va a borrar (se confirma antes)
     const [borrando, setBorrando] = useState<OrdenInterface['tickets'][number] | null>(null);
@@ -162,7 +164,9 @@ export default function TerminalMesa() {
         const res = await ejecutar(() => agregarItems(orden.id, [{
             producto_id: producto.id, cantidad: extras?.cantidad ?? 1, modificadores: extras?.modificadores ?? [], notas: extras?.notas || undefined,
         }], activo?.id), 'No se pudo agregar el producto');
-        if (res) toast.success(`${producto.nombre} agregado a ${activo?.nombre ?? 'la cuenta'}`, { duration: 2000 });
+        // Por ahora sin aviso al agregar (lo pidió el negocio). Para volverlo a mostrar:
+        // if (res) toast.success(`${producto.nombre} agregado a ${activo?.nombre ?? 'la cuenta'}`, { duration: 2000 });
+        void res;
     };
 
     // Sin stock negativo, lo que no hay (o un plato cuyos ingredientes no alcanzan) sale «Agotado»,
@@ -291,10 +295,11 @@ export default function TerminalMesa() {
         else liberar();
     };
 
-    const abrirTraslado = async () => {
+    const abrirTraslado = async (cuenta: { id: number; nombre: string } | null = null) => {
+        setCuentaAMover(cuenta);
         try {
             const mapa = await getMapa();
-            setTrasladando(mapa.filter(t => t.tipo !== 'caja' && !t.orden && t.id !== terminalId));
+            setTrasladando(mapa.filter(t => t.tipo !== 'caja' && (cuenta ? true : !t.orden) && t.id !== terminalId));
         } catch (e) {
             toast.error(mensajeError(e, 'No se pudo cargar el mapa'));
         }
@@ -302,6 +307,11 @@ export default function TerminalMesa() {
 
     const trasladar = async (destino: TerminalMapaInterface) => {
         if (!orden) return;
+        if (cuentaAMover) {
+            const movida = await ejecutar(() => moverCuentaAMesa(cuentaAMover.id, destino.id), 'No se pudo mover la cuenta');
+            if (movida) { setTrasladando(null); setCuentaAMover(null); toast.success(movida.message ?? 'Cuenta movida'); }
+            return;
+        }
         const res = await ejecutar(() => trasladarOrden(orden.id, destino.id), 'No se pudo trasladar');
         if (res) { setTrasladando(null); toast.success(res.message ?? 'Trasladada'); navigate(`/pos/terminal/${destino.id}`, { replace: true }); }
     };
@@ -368,7 +378,10 @@ export default function TerminalMesa() {
                 </div>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                     <EstadoConexion />
-                    {orden.terminal.tipo === 'mesa' && <button type="button" onClick={abrirTraslado} className="rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-200">Cambiar de mesa</button>}
+                    {orden.terminal.tipo === 'mesa' && activo && abiertas.length > 1 && (
+                        <button type="button" onClick={() => abrirTraslado({ id: activo.id, nombre: activo.nombre })} className="rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-200">Mover {activo.nombre} a otra mesa</button>
+                    )}
+                    {orden.terminal.tipo === 'mesa' && <button type="button" onClick={() => abrirTraslado()} className="rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-200">Cambiar de mesa (completa)</button>}
                     <button type="button" onClick={pedirLiberar} disabled={ocupado} className="rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-pink-700">Limpiar terminal</button>
                 </div>
             </header>
@@ -782,15 +795,18 @@ export default function TerminalMesa() {
             {trasladando && (
                 <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
                     <div className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
-                        <h2 className="text-lg font-semibold">Pasar la orden a otra mesa</h2>
+                        <h2 className="text-lg font-semibold">{cuentaAMover ? `Mover ${cuentaAMover.nombre} a otra mesa` : 'Pasar la orden a otra mesa'}</h2>
+                        {cuentaAMover && <p className="text-sm text-gray-500">Solo esta cuenta. Si la mesa está ocupada, se suma a sus cuentas.</p>}
                         {trasladando.length === 0 && <p className="text-sm text-gray-500">No hay mesas libres</p>}
                         <div className="grid grid-cols-3 gap-2">
                             {trasladando.map(t => (
                                 <button key={t.id} type="button" disabled={ocupado} onClick={() => trasladar(t)}
-                                    className="rounded-xl bg-cyan-50 py-4 font-semibold text-cyan-800 hover:bg-cyan-100">{t.nombre}</button>
+                                    className="rounded-xl bg-cyan-50 py-4 font-semibold text-cyan-800 hover:bg-cyan-100">
+                                    {t.nombre}{t.orden ? <span className="block text-xs font-normal text-cyan-700">Ocupada</span> : null}
+                                </button>
                             ))}
                         </div>
-                        <button type="button" onClick={() => setTrasladando(null)} className="w-full rounded-xl bg-gray-100 py-3 text-sm">Cancelar</button>
+                        <button type="button" onClick={() => { setTrasladando(null); setCuentaAMover(null); }} className="w-full rounded-xl bg-gray-100 py-3 text-sm">Cancelar</button>
                     </div>
                 </div>
             )}

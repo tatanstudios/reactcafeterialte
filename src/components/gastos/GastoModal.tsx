@@ -74,7 +74,6 @@ export default function GastoModal({ isOpen, categorias, onClose, onSaved }: Pro
                 proveedor_id: proveedorId ? Number(proveedorId) : null,
                 referencia: referencia.trim(), numero_documento: documento.trim(), comprobante: archivo,
             });
-            toast.success(res.message);
             refrescar();
             onSaved(res.gasto);
         } catch (e) {

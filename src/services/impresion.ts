@@ -17,6 +17,17 @@ export const imprimirComandasPedido = async (pedidoId: number): Promise<Resultad
     return data;
 };
 
+// Ticket de una compra en la impresora de tickets de la caja
+export const imprimirCompraServidor = async (compraId: number, cajaId?: number | null, copia = false): Promise<ResultadoImpresionInterface> => {
+    const { data } = await api.post(`/impresion/compras/${compraId}`, { caja_id: cajaId ?? undefined, copia });
+    return data;
+};
+
+export const imprimirGastoServidor = async (gastoId: number, cajaId?: number | null, copia = false): Promise<ResultadoImpresionInterface> => {
+    const { data } = await api.post(`/impresion/gastos/${gastoId}`, { caja_id: cajaId ?? undefined, copia });
+    return data;
+};
+
 export const imprimirTurnoServidor = async (turnoId: number, cajaId?: number | null): Promise<ResultadoImpresionInterface> => {
     const { data } = await api.post(`/impresion/turnos/${turnoId}`, { caja_id: cajaId ?? undefined });
     return data;

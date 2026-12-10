@@ -72,6 +72,10 @@ export const cerrarOrden = async (orden: number, motivo?: string) =>
 export const trasladarOrden = async (orden: number, terminalId: number) =>
     (await api.post(`/mesas/ordenes/${orden}/trasladar`, { terminal_id: terminalId })).data as ConOrden;
 
+// Pasa solo esa cuenta a otra mesa (libre u ocupada); devuelve la orden de esta mesa
+export const moverCuentaAMesa = async (ticket: number, terminalId: number) =>
+    (await api.post(`/mesas/tickets/${ticket}/mesa`, { terminal_id: terminalId })).data as ConOrden;
+
 // ── Comandas (cocina y barra trabajan con su ticket impreso) ──
 export const entregarComanda = async (id: number) =>
     (await api.post(`/mesas/comandas/${id}/entregar`)).data as { comanda: ComandaInterface };

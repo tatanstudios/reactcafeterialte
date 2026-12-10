@@ -170,9 +170,9 @@ export function usePosHook() {
                 : [...c.lineas, { producto, cantidad, descuento: null }];
             return { ...c, lineas };
         });
-        // Aviso breve (como en mesas); el id hace que toques seguidos no se apilen
-        toast.success(`${Math.round(cantidad * 1000) / 1000} × ${producto.nombre} agregado${agregandoA ? ` al pedido de ${agregandoA.nombre}` : ''}`,
-            { id: 'agregado', duration: 2000 });
+        // Por ahora sin aviso al agregar (lo pidió el negocio). Para volverlo a mostrar:
+        // toast.success(`${Math.round(cantidad * 1000) / 1000} × ${producto.nombre} agregado${agregandoA ? ` al pedido de ${agregandoA.nombre}` : ''}`,
+        //     { id: 'agregado', duration: 2000 });
         return true;
     };
 
