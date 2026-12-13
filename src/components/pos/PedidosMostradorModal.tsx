@@ -26,7 +26,7 @@ const minutosDesde = (fecha: string | null, ahora: number) =>
     fecha ? Math.max(0, Math.floor((ahora - new Date(fecha.replace(" ", "T")).getTime()) / 60000)) : 0;
 
 // Pedidos de mostrador con la comanda ya enviada: cobrar todo o solo algunos productos,
-// agregar más o cancelar algo (con motivo y PIN; sale el aviso CANCELADO en su área)
+// agregar más o cancelar algo (con motivo y PIN)
 export default function PedidosMostradorModal(props: Props) {
     return props.isOpen ? <Contenido {...props} /> : null;
 }
@@ -82,9 +82,8 @@ function Contenido({ cajaId, pedidos, metodos, onClose, onCambio, onCobrado, onA
         if (!quitando) return;
         setOcupado(true);
         try {
-            const res = await quitarItem(quitando.id, motivo, cuantos < quitando.cantidad ? cuantos : undefined);
-            if (res.impresion?.errores.length) toast.error(`No se imprimió el aviso CANCELADO: ${res.impresion.errores.join(", ")}`);
-            else toast.success("Producto cancelado");
+            await quitarItem(quitando.id, motivo, cuantos < quitando.cantidad ? cuantos : undefined);
+            toast.success("Producto cancelado");
             setQuitando(null);
             setSeleccion([]);
             onCambio();

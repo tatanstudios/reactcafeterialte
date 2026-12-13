@@ -19,7 +19,7 @@ import { getConfiguracionNegocio } from '../../services/configuracion';
 import { imprimirVentaServidor } from '../../services/impresion';
 import {
     abrirTerminal, actualizarItem, agregarItems, anularComanda, cerrarOrden, cobrarOrden, crearTicket, dividirItem,
-    eliminarTicket, entregarComanda, enviarComanda, entregarItems, getCatalogoMesas, getMapa, getTerminal, imprimirComanda, moverItems,
+    eliminarTicket, enviarComanda, getCatalogoMesas, getMapa, getTerminal, imprimirComanda, moverItems,
     quitarItem, renombrarTicket, ResultadoImpresion, trasladarOrden, moverCuentaAMesa,
 } from '../../services/mesas';
 import { montoDescuento } from '../../utils/carrito';
@@ -159,11 +159,12 @@ export default function TerminalMesa() {
             : categoria === null || p.categorias.includes(categoria));
     }, [catalogo, busqueda, categoria]);
 
-    const agregar = async (producto: ProductoMesaInterface, extras?: { modificadores: number[]; cantidad: number; notas: string }) => {
+    // lineas: lo elegido en el modal; varias si el producto tiene un bloque «por pieza» (2 Uva, 2 Pepsi)
+    const agregar = async (producto: ProductoMesaInterface, lineas?: { modificadores: number[]; cantidad: number; notas: string }[]) => {
         if (!orden) return;
-        const res = await ejecutar(() => agregarItems(orden.id, [{
-            producto_id: producto.id, cantidad: extras?.cantidad ?? 1, modificadores: extras?.modificadores ?? [], notas: extras?.notas || undefined,
-        }], activo?.id), 'No se pudo agregar el producto');
+        const res = await ejecutar(() => agregarItems(orden.id, (lineas ?? [{ modificadores: [], cantidad: 1, notas: '' }]).map(l => ({
+            producto_id: producto.id, cantidad: l.cantidad, modificadores: l.modificadores, notas: l.notas || undefined,
+        })), activo?.id), 'No se pudo agregar el producto');
         // Por ahora sin aviso al agregar (lo pidió el negocio). Para volverlo a mostrar:
         // if (res) toast.success(`${producto.nombre} agregado a ${activo?.nombre ?? 'la cuenta'}`, { duration: 2000 });
         void res;
@@ -199,7 +200,7 @@ export default function TerminalMesa() {
         }
     };
 
-    // El aviso CANCELADO sale en la impresora del área; si falla, se avisa pero la cancelación queda
+    // Cancelar ya no imprime ticket (impresion llega en null); se deja por si vuelve
     const avisarImpresion = (impresion: ResultadoImpresion) => {
         if (impresion?.errores.length) toast.error(`No se imprimió el aviso a cocina: ${[...new Set(impresion.errores)].join(' · ')}. Avisa en persona.`, { duration: 6000 });
     };
@@ -238,7 +239,6 @@ export default function TerminalMesa() {
     const itemsTodos = orden?.tickets.flatMap(t => t.items) ?? [];
     const seleccionados = itemsTodos.filter(i => seleccion.includes(i.id));
     const totalSeleccion = Math.round(seleccionados.reduce((s, i) => s + i.subtotal, 0) * 100) / 100;
-    const entregables = seleccionados.filter(i => ['enviado', 'en_preparacion', 'listo'].includes(i.estado));
     const porEnviarSeleccion = seleccionados.filter(i => i.estado === 'pendiente');
 
     // ── Cobro ─────────────────────────────────────────────────
@@ -563,11 +563,6 @@ export default function TerminalMesa() {
                                                     <button type="button" disabled={ocupado} onClick={() => setAnulando(c)}
                                                         className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-red-600 ring-1 ring-gray-200">Anular</button>
                                                 )}
-                                                {['pendiente', 'en_preparacion', 'terminada'].includes(c.estado) && (
-                                                    <button type="button" disabled={ocupado} onClick={async () => {
-                                                        try { await entregarComanda(c.id); await cargar(); } catch (e) { toast.error(mensajeError(e, 'No se pudo marcar')); }
-                                                    }} className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-green-700 ring-1 ring-gray-200">Entregada</button>
-                                                )}
                                                 <button type="button" onClick={async () => {
                                                     try {
                                                         const r = await imprimirComanda(c.id);
@@ -676,12 +671,6 @@ export default function TerminalMesa() {
                                     Enviar a cocina ({orden.totales.por_enviar})
                                 </button>
                             )}
-                            {entregables.length > 0 && (
-                                <button type="button" onClick={() => ejecutar(() => entregarItems(orden.id, entregables.map(i => i.id)), 'No se pudo marcar')} disabled={ocupado}
-                                    className="col-span-2 rounded-xl bg-emerald-50 py-3 font-semibold text-emerald-800 hover:bg-emerald-100">
-                                    Marcar {entregables.length} entregado(s)
-                                </button>
-                            )}
                             {activo && <button type="button" onClick={() => imprimirPrecuenta(activo.id)} className="rounded-xl bg-gray-100 py-4 font-semibold text-gray-700 hover:bg-gray-200">Precuenta</button>}
                             {/* Sin «pos.descuento» (meseros) no se ofrece descuento, como en el POS */}
                             {(hasPermission('pos.descuento') || hasPermission('pos.descuento.autorizar')) && (
@@ -712,7 +701,7 @@ export default function TerminalMesa() {
             <ModificadoresModal producto={editandoExtras ? productoDe(editandoExtras.producto_id) : null} grupos={catalogo?.grupos ?? []}
                 inicial={editandoExtras ? { modificadores: idsModificadores(editandoExtras.modificadores), cantidad: editandoExtras.cantidad, notas: editandoExtras.notas ?? '' } : null}
                 onCancel={() => setEditandoExtras(null)}
-                onConfirm={async d => {
+                onConfirm={async ([d]) => {
                     if (!editandoExtras) return;
                     const r = await ejecutar(() => actualizarItem(editandoExtras.id, { modificadores: d.modificadores, cantidad: d.cantidad, notas: d.notas || null }), 'No se pudieron cambiar los extras');
                     if (r) { setEditandoExtras(null); toast.success('Extras actualizados'); }
@@ -725,7 +714,7 @@ export default function TerminalMesa() {
             <CancelarItemModal item={quitando} isLoading={ocupado} onClose={() => setQuitando(null)} onConfirm={confirmarQuitar} />
 
             <MotivoModal isOpen={!!anulando} titulo={`Anular comanda #${anulando?.numero ?? ''} (${anulando?.area ?? 'General'})`}
-                descripcion="Se cancela todo lo que tenga sin cobrar, sale un aviso CANCELADO en su área y queda en la auditoría. Pide autorización del administrador."
+                descripcion="Se cancela todo lo que tenga sin cobrar y queda en la auditoría. Pide autorización del administrador."
                 textoConfirmar="Anular comanda" isLoading={ocupado} onClose={() => setAnulando(null)} onConfirm={confirmarAnularComanda} />
 
             <IngredientesModal titulo={ajustando?.nombre ?? null} receta={ajustando ? recetaDe(ajustando.producto_id) : []} actuales={ajustando?.ajustes ?? []}

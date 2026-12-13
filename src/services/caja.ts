@@ -1,6 +1,7 @@
 // Servicios de caja y turnos (Fase 2). El token lo agrega el interceptor de api.ts
 
 import { api } from "./api";
+import { ComandaInterface } from "../types/mesas";
 import {
     CajaInterface,
     CatalogosCajaInterface,
@@ -109,3 +110,18 @@ export const guardarMetodoPago = async (payload: Omit<MetodoPagoInterface, "id">
     const { data } = id ? await api.put(`/caja/metodos-pago/${id}`, payload) : await api.post("/caja/metodos-pago", payload);
     return data as { success: number; message: string };
 };
+
+// ── Comandas enviadas en un turno (monitor de cajas) ───────
+export interface FiltrosComandasTurno { terminal_id?: number | ''; area_id?: number | ''; usuario_id?: number | ''; estado?: '' | 'activas' | 'cancelada'; buscar?: string }
+export interface ComandasTurnoResponse {
+    turno: { id: number; caja: string | null; abierto_at: string | null; cerrado_at: string | null };
+    comandas: ComandaInterface[];
+    filtros: { terminales: OpcionFiltro[]; areas: OpcionFiltro[]; usuarios: OpcionFiltro[] };
+}
+type OpcionFiltro = { id: number; nombre: string };
+
+export const getComandasTurno = async (turnoId: number, filtros: FiltrosComandasTurno = {}): Promise<ComandasTurnoResponse> =>
+    (await api.get(`/caja/turnos/${turnoId}/comandas`, { params: limpiar(filtros) })).data;
+
+export const reimprimirComandaCaja = async (id: number) =>
+    (await api.post(`/caja/comandas/${id}/reimprimir`)).data as { impreso: boolean; message: string; comanda: ComandaInterface };

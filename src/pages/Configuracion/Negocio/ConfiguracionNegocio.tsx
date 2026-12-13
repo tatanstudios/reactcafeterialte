@@ -82,11 +82,11 @@ const AYUDA_AVISO_CAMBIO = (
     <>
         <p>Antes de registrar un cobro en efectivo, el sistema compara el cambio que hay que dar con el efectivo que debería haber en la gaveta (fondo + ventas en efectivo + ingresos − egresos − gastos de caja).</p>
         <Ejemplo titulo="Ejemplo: en la gaveta hay $20 y el cliente paga $0.30 con un billete de $100">
-            <p><b>Encendido:</b> el cambio ($99.70) sale en naranja y, al tocar Cobrar, pregunta: <b>Cobrar igual</b>, <b>Cambiar el pago</b> (otro billete, tarjeta o pago mixto) o <b>Cancelar la venta</b>.</p>
-            <p><b>Apagado:</b> se cobra directo, sin aviso.</p>
+            <p><b>Encendido:</b> el cambio ($99.70) sale en naranja y <b>no deja cobrar</b>: hay que <b>cambiar el pago</b> (otro billete, tarjeta o pago mixto) o <b>cancelar la venta</b>.</p>
+            <p><b>Apagado:</b> se cobra directo, sin revisar la gaveta.</p>
         </Ejemplo>
-        <p><b>Con el cierre ciego encendido</b> el aviso no les sale a los cajeros, porque revelaría cuánto hay en la gaveta. Sí les sale a quienes tienen el permiso «Ver historial de cierres».</p>
-        <p><b>Nunca bloquea la venta:</b> si alguien trae el cambio, se cobra igual y ese dinero se registra como ingreso de caja.</p>
+        <p><b>Con el cierre ciego encendido</b> no se revisa para los cajeros, porque revelaría cuánto hay en la gaveta. Sí se revisa para quienes tienen el permiso «Ver historial de cierres».</p>
+        <p><b>Si alguien trae el cambio,</b> regístralo como ingreso de caja y vuelve a tocar Cobrar. Las compras y gastos con dinero de la caja tampoco pueden pasar del efectivo que hay.</p>
     </>
 );
 

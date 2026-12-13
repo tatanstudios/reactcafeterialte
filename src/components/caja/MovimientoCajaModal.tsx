@@ -17,6 +17,7 @@ export interface MovimientoCajaForm {
 interface Props {
     tipo: "ingreso" | "egreso" | null; // null = cerrado
     metodos: MetodoPagoInterface[];
+    subtitulo?: string; // desde el monitor de cajas: en qué caja y turno se registra
     isLoading: boolean;
     onClose: () => void;
     onConfirm: (datos: MovimientoCajaForm) => void;
@@ -28,7 +29,7 @@ const SUGERENCIAS = {
 };
 
 // Ingreso o egreso manual de dinero en la caja
-export default function MovimientoCajaModal({ tipo, metodos, isLoading, onClose, onConfirm }: Props) {
+export default function MovimientoCajaModal({ tipo, metodos, subtitulo, isLoading, onClose, onConfirm }: Props) {
     const efectivo = metodos.find((m) => m.tipo === "efectivo");
     const [monto, setMonto] = useState("");
     const [concepto, setConcepto] = useState("");
@@ -73,7 +74,10 @@ export default function MovimientoCajaModal({ tipo, metodos, isLoading, onClose,
     return (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[9999] p-4">
             <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-xl space-y-4">
-                <h2 className="text-lg font-semibold">{esIngreso ? "Ingreso de dinero" : "Egreso de dinero"}</h2>
+                <div>
+                    <h2 className="text-lg font-semibold">{esIngreso ? "Ingreso de dinero" : "Egreso de dinero"}</h2>
+                    {subtitulo && <p className="text-sm text-gray-500">{subtitulo}</p>}
+                </div>
 
                 <FormField label="Monto" required>
                     <MoneyInput value={monto} onChange={setMonto} prefix="$" />

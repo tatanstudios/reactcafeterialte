@@ -123,7 +123,7 @@ export const asignarCategorias = async (asignaciones: { categoria_id: number; ar
     (await api.put("/mesas/config/categorias", { asignaciones })).data as { message: string };
 
 export interface GrupoConfigInterface {
-    id: number; nombre: string; obligatorio: boolean; multiple: boolean; activo: boolean; minimo?: number; maximo?: number | null;
+    id: number; nombre: string; obligatorio: boolean; multiple: boolean; activo: boolean; minimo?: number; maximo?: number | null; por_pieza?: boolean;
     opciones: {
         id: number; nombre: string; precio: number; activo: boolean; maximo?: number; obligatorio?: boolean; exclusiva?: boolean;
         producto_id: number | null; insumo: string | null; cantidad: number | null; unidad_medida_id: number | null; unidad: string | null;
@@ -146,7 +146,8 @@ export interface OpcionGuardar {
 }
 
 // minimo/maximo: unidades en total del bloque, contando repeticiones (0 = opcional; null = sin tope)
-export interface BloqueGuardar { id?: number; nombre: string; minimo: number; maximo: number | null; opciones: OpcionGuardar[] }
+// por_pieza: cada opción elegida es una pieza del producto (Sodas: 2 Uva = 2 sodas), no un extra
+export interface BloqueGuardar { id?: number; nombre: string; minimo: number; maximo: number | null; por_pieza: boolean; opciones: OpcionGuardar[] }
 
 // 20 s como máximo: si el servidor no contesta, la pantalla lo dice en vez de quedarse cargando
 export const getGruposConfig = async () =>

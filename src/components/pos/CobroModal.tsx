@@ -44,13 +44,24 @@ export default function CobroModal({ isOpen, total, metodos, cliente = null, enL
     const [enGaveta, setEnGaveta] = useState<number | null>(null);
     const [porConfirmar, setPorConfirmar] = useState<{ valor: number; cambio: number } | null>(null);
 
+    const [revisando, setRevisando] = useState(false);
+    // Lee lo que hay en la gaveta (undefined si no se pudo leer)
+    const leerGaveta = async (): Promise<number | null | undefined> => {
+        if (!enLinea || !cajaId) return null;
+        try {
+            const r = await getTurnoActual(cajaId);
+            return r.aviso_cambio !== false && r.turno && r.resumen?.efectivo_esperado != null ? Number(r.resumen.efectivo_esperado) : null;
+        } catch {
+            return undefined;
+        }
+    };
+
     useEffect(() => {
         if (!isOpen || !enLinea || !cajaId) { setEnGaveta(null); return; }
         let vigente = true;
-        getTurnoActual(cajaId)
-            .then((r) => { if (vigente) setEnGaveta(r.aviso_cambio !== false && r.turno && r.resumen?.efectivo_esperado != null ? Number(r.resumen.efectivo_esperado) : null); })
-            .catch(() => { if (vigente) setEnGaveta(null); });
+        leerGaveta().then((v) => { if (vigente) setEnGaveta(v ?? null); });
         return () => { vigente = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, enLinea, cajaId]);
 
     useEffect(() => {
@@ -112,8 +123,9 @@ export default function CobroModal({ isOpen, total, metodos, cliente = null, enL
         setMetodo(efectivo);
     };
 
-    // forzar: el cajero ya vio el aviso de que no alcanza el cambio y cobra igual
-    const cobrar = (montoDirecto?: number, forzar = false) => {
+    // Si no alcanza el cambio no se cobra. Antes se vuelve a leer la gaveta, por si alguien
+    // acaba de registrar un ingreso de caja con el cambio
+    const cobrar = async (montoDirecto?: number) => {
         const valor = montoDirecto ?? enCurso;
         const lista = [...pagos];
         if (valor > 0) {
@@ -126,9 +138,16 @@ export default function CobroModal({ isOpen, total, metodos, cliente = null, enL
             return;
         }
         const cambioDeEste = redondear(Math.max(suma - total, 0));
-        if (!forzar && noAlcanza(cambioDeEste)) {
-            setPorConfirmar({ valor, cambio: cambioDeEste });
-            return;
+        if (noAlcanza(cambioDeEste)) {
+            setRevisando(true);
+            const actual = await leerGaveta();
+            setRevisando(false);
+            if (actual !== undefined) setEnGaveta(actual);
+            const gaveta = actual === undefined ? enGaveta : actual;
+            if (gaveta !== null && cambioDeEste > gaveta + 0.001) {
+                setPorConfirmar({ valor, cambio: cambioDeEste });
+                return;
+            }
         }
         setError("");
         setPorConfirmar(null);
@@ -169,19 +188,15 @@ export default function CobroModal({ isOpen, total, metodos, cliente = null, enL
                         </dl>
                         {noAlcanza(cambio) && !porConfirmar && (
                             <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                                El cambio ({dinero(cambio)}) es mayor que el efectivo en la gaveta ({dinero(enGaveta ?? 0)}).
+                                El cambio ({dinero(cambio)}) es mayor que el efectivo en la gaveta ({dinero(enGaveta ?? 0)}): no se puede cobrar así.
                             </p>
                         )}
                         {porConfirmar && (
                             <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                                 <p className="font-semibold">No alcanza el cambio en la gaveta</p>
-                                <p>Hay que dar {dinero(porConfirmar.cambio)} de cambio y en la gaveta hay {dinero(enGaveta ?? 0)}. Pide un billete más chico, cobra con otra forma de pago o, si alguien pone el cambio, regístralo como ingreso de caja.</p>
-                                <div className="flex gap-2">
-                                    <button type="button" disabled={isLoading} onClick={() => cobrar(porConfirmar.valor, true)}
-                                        className="flex-1 rounded-lg bg-amber-500 py-2 font-semibold text-white hover:bg-amber-600 disabled:opacity-50">Cobrar igual</button>
-                                    <button type="button" onClick={() => { setPorConfirmar(null); setMonto(""); }}
-                                        className="flex-1 rounded-lg bg-white py-2 font-semibold text-amber-800 hover:bg-amber-100">Cambiar el pago</button>
-                                </div>
+                                <p>Hay que dar {dinero(porConfirmar.cambio)} de cambio y en la gaveta hay {dinero(enGaveta ?? 0)}: no se puede cobrar así. Pide un billete más chico o cobra con otra forma de pago. Si alguien pone el cambio, regístralo como ingreso de caja y vuelve a tocar «Cobrar».</p>
+                                <button type="button" onClick={() => { setPorConfirmar(null); setMonto(""); }}
+                                    className="w-full rounded-lg bg-amber-500 py-2 font-semibold text-white hover:bg-amber-600">Cambiar el pago</button>
                                 <button type="button" onClick={() => { setPorConfirmar(null); (onAnular ?? onCancel)(); }}
                                     className="w-full rounded-lg py-2 font-semibold text-red-700 hover:bg-red-50">
                                     {onAnular ? "Cancelar la venta" : "No cobrar por ahora"}
@@ -194,7 +209,7 @@ export default function CobroModal({ isOpen, total, metodos, cliente = null, enL
                                 <p className="mb-2 text-xs font-medium uppercase text-gray-500">Cobro rápido en efectivo</p>
                                 <div className="grid grid-cols-3 gap-2">
                                     {sugerenciasEfectivo(restante).map((v) => (
-                                        <button key={v} type="button" disabled={isLoading} onClick={() => cobrar(v)}
+                                        <button key={v} type="button" disabled={isLoading || revisando} onClick={() => cobrar(v)}
                                             className="py-3 rounded-xl bg-green-600 text-white text-lg font-semibold hover:bg-green-700 active:scale-95 disabled:opacity-50">
                                             {v === restante ? "Exacto" : dinero(v, "$", v % 1 === 0 ? 0 : 2)}
                                         </button>
@@ -257,7 +272,7 @@ export default function CobroModal({ isOpen, total, metodos, cliente = null, enL
                         <div className="grid grid-cols-2 gap-2">
                             <button type="button" onClick={onCancel} disabled={isLoading}
                                 className="py-4 rounded-xl bg-gray-200 text-gray-700 font-semibold hover:bg-gray-300">Volver</button>
-                            <button type="button" onClick={() => cobrar()} disabled={isLoading}
+                            <button type="button" onClick={() => cobrar()} disabled={isLoading || revisando}
                                 className="py-4 rounded-xl bg-blue-600 text-white text-lg font-bold hover:bg-blue-700 disabled:opacity-50">
                                 {isLoading ? "..." : cubierto + 0.001 < total ? `Cobrar (faltan ${dinero(total - cubierto)})` : `Cobrar ${dinero(total)}`}
                             </button>

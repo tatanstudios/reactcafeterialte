@@ -3,7 +3,7 @@ import { useState } from "react";
 import QtyStepper from "../form/QtyStepper";
 import { dinero } from "../../utils/formato";
 import { GrupoModificadorInterface, ProductoMesaInterface } from "../../types/mesas";
-import { maximoDe, minimoDe, reglaTexto } from "../../utils/modificadores";
+import { dividirPorPieza, maximoDe, minimoDe, reglaTexto, unaPiezaAlEditar } from "../../utils/modificadores";
 
 type Opcion = GrupoModificadorInterface["opciones"][number];
 
@@ -21,8 +21,12 @@ interface Props {
     // Al editar una línea ya agregada: abre con lo que tenía elegido
     inicial?: { modificadores: number[]; cantidad: number; notas?: string } | null;
     onCancel: () => void;
-    onConfirm: (datos: { modificadores: number[]; cantidad: number; notas: string }) => void;
+    // Una línea por lo general; varias si el producto tiene un bloque «por pieza» (2 Uva, 2 Pepsi → 2 líneas).
+    // Al editar siempre es una sola
+    onConfirm: (lineas: LineaModal[]) => void;
 }
+
+export type LineaModal = { modificadores: number[]; cantidad: number; notas: string };
 
 // Elegir extras (leche, saborizante, tamaño), cantidad y nota de un producto
 export default function ModificadoresModal(props: Props) {
@@ -30,7 +34,9 @@ export default function ModificadoresModal(props: Props) {
     return props.producto ? <Contenido key={props.producto.id} {...props} producto={props.producto} /> : null;
 }
 
-function Contenido({ producto, grupos, inicial, onCancel, onConfirm }: Props & { producto: NonNullable<Props["producto"]> }) {
+function Contenido({ producto, grupos: todos, inicial, onCancel, onConfirm }: Props & { producto: NonNullable<Props["producto"]> }) {
+    // Al editar una línea ya separada por pieza, ese bloque deja elegir una sola opción
+    const grupos = inicial ? unaPiezaAlEditar(todos) : todos;
     // Por grupo, los ids elegidos; uno repetido es la misma opción pedida varias veces (Huevo extra ×2)
     const [elegidos, setElegidos] = useState<Record<number, number[]>>(() => {
         const ids = inicial?.modificadores ?? [];
@@ -41,15 +47,21 @@ function Contenido({ producto, grupos, inicial, onCancel, onConfirm }: Props & {
                 return Array<number>(o.obligatorio ? Math.max(1, n) : n).fill(o.id);
             })]));
     });
-    const [cantidad, setCantidad] = useState(inicial?.cantidad ?? 1);
+    const [cantidadElegida, setCantidad] = useState(inicial?.cantidad ?? 1);
     const [notas, setNotas] = useState(inicial?.notas ?? "");
+    // Con bloque «por pieza» (Sodas) las piezas se cuentan con + y − de cada opción: «Cantidad» multiplicaría
+    // todo y confunde, así que no sale. Al editar una línea ya separada sí sale (es cuántas de ese sabor)
+    const porPieza = !inicial && grupos.some((g) => g.por_pieza && producto.grupos.includes(g.id));
+    const cantidad = porPieza ? 1 : cantidadElegida;
 
     // En el orden en que se acomodaron en el producto (Tipo de leche antes que Leche extra)
     const suyos = grupos.filter((g) => producto.grupos.includes(g.id))
         .sort((a, b) => producto.grupos.indexOf(a.id) - producto.grupos.indexOf(b.id));
     const veces = (g: GrupoModificadorInterface, id: number) => (elegidos[g.id] ?? []).filter((x) => x === id).length;
-    const extra = suyos.reduce((s, g) => s + g.opciones.reduce((t, o) => t + o.precio * veces(g, o.id), 0), 0);
-    const unitario = producto.precio + extra;
+    // Lo que se agrega: una línea, o una por opción del bloque «por pieza», cada una con su precio
+    const lineas = dividirPorPieza(suyos, { modificadores: Object.values(elegidos).flat(), cantidad, notas: notas.trim() });
+    const precioDe = (id: number) => suyos.flatMap((g) => g.opciones).find((o) => o.id === id)?.precio ?? 0;
+    const importe = lineas.reduce((s, l) => s + (producto.precio + l.modificadores.reduce((t, id) => t + precioDe(id), 0)) * l.cantidad, 0);
     // Mínimo y máximo del grupo: unidades en total, contando repeticiones («Tipo de leche: de 1 a 2»)
     const total = (g: GrupoModificadorInterface) => (elegidos[g.id] ?? []).length;
     const lleno = (g: GrupoModificadorInterface) => maximoDe(g) !== null && total(g) >= (maximoDe(g) ?? 0);
@@ -162,14 +174,14 @@ function Contenido({ producto, grupos, inicial, onCancel, onConfirm }: Props & {
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 px-6 py-4">
-                    <QtyStepper value={cantidad} min={1} onChange={setCantidad} size="lg" ariaLabel="Cantidad" />
+                    {!porPieza && <QtyStepper value={cantidad} min={1} onChange={setCantidad} size="lg" ariaLabel="Cantidad" />}
                     {faltan.length > 0 && <p className="text-sm text-amber-700">Falta: {faltan.map((g) => minimoDe(g) > 1 ? `${g.nombre} (${reglaTexto(g)})` : g.nombre).join(", ")}</p>}
                     <div className="ml-auto flex gap-2">
                         <button type="button" onClick={onCancel} className="rounded-xl bg-gray-100 px-5 py-3 font-semibold text-gray-700 hover:bg-gray-200">Cancelar</button>
                         <button type="button" disabled={faltan.length > 0}
-                            onClick={() => onConfirm({ modificadores: Object.values(elegidos).flat(), cantidad, notas: notas.trim() })}
+                            onClick={() => onConfirm(lineas)}
                             className="rounded-xl bg-blue-600 px-5 py-3 font-bold text-white hover:bg-blue-700 disabled:opacity-40">
-                            {inicial ? "Guardar" : "Agregar"} {dinero(unitario * cantidad)}
+                            {inicial ? "Guardar" : "Agregar"} {dinero(importe)}
                         </button>
                     </div>
                 </div>

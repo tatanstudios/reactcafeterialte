@@ -96,6 +96,7 @@ export default function TicketVenta({ venta, negocio }: Props) {
                     </>
                 )}
             </div>
+            <p className="text-center font-bold">Propina NO Incluida</p>
             <p>Total en letras:</p>
             <p>{dolaresEnLetras(venta.total)}</p>
             <p>Condición de la operación: {condicion}</p>

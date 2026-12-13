@@ -30,7 +30,7 @@ export default function CancelarItemModal({ item, isLoading, onClose, onConfirm 
             <div className="w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-xl">
                 <div>
                     <h2 className="text-lg font-semibold text-gray-900">Cancelar {item.descripcion}</h2>
-                    <p className="mt-1 text-sm text-gray-500">Ya se envió a preparar: sale un aviso "CANCELADO" en su área y queda en la auditoría. Pide autorización del administrador.</p>
+                    <p className="mt-1 text-sm text-gray-500">Ya se envió a preparar: queda en la auditoría. Pide autorización del administrador.</p>
                 </div>
 
                 {item.cantidad > 1 && entero && (

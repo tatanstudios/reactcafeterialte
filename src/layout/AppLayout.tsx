@@ -16,7 +16,9 @@ const LayoutContent: React.FC = () => {
         <Backdrop />
       </div>
       <div
-        className={`flex-1 transition-all duration-300 ease-in-out ${
+        // min-w-0: sin esto la columna crece al ancho de la tabla más ancha y se desplaza toda la
+        // página (con el header). Así el scroll horizontal queda dentro de cada tabla.
+        className={`flex-1 min-w-0 transition-all duration-300 ease-in-out ${
           isExpanded || isHovered ? "lg:ml-[290px]" : "lg:ml-[90px]"
         } ${isMobileOpen ? "ml-0" : ""}`}
       >

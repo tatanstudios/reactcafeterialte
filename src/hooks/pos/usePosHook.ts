@@ -12,6 +12,7 @@ import { cancelarPrecuenta, getCatalogoPos, guardarPrecuenta, ItemVentaPayload, 
 import { imprimirVentaServidor, intentarImpresion, reintentarTrabajo } from '../../services/impresion';
 import { comandasDeMostrador, imprimirComandasNavegador } from '../../utils/imprimirComandas';
 import { calcularCarrito, claveDe, itemDeLinea } from '../../utils/carrito';
+import { mismosIds } from '../../utils/modificadores';
 import { agregarAPedidoMostrador, crearPedidoMostrador, getPedidosMostrador } from '../../services/mostrador';
 import { AjusteNuevo } from '../../services/mesas';
 import { nuevoUuid } from '../../utils/cajaDispositivo';
@@ -151,13 +152,19 @@ export function usePosHook() {
         };
     };
 
-    // Sin extras ni nota se junta con el producto tal cual; con ellos es una línea aparte
+    // Sin extras ni nota se junta con el producto tal cual; con extras se junta con la línea que tenga
+    // los mismos extras y nota (2 × Sodas · Uva + 1 × Sodas · Uva = 3), si no tiene ingredientes ni descuento
     const agregar = (producto: ProductoPosInterface, cantidad = 1, opciones?: { modificadores: number[]; notas: string }): boolean => {
         if (!cabe(producto, cantidad)) return false;
         const mods = opciones?.modificadores ?? [];
         const notas = opciones?.notas?.trim() ?? '';
         setCarrito((c) => {
             if (mods.length || notas) {
+                const igual = c.lineas.find((l) => l.clave && l.producto.id === producto.id && mismosIds(l.modificadores, mods)
+                    && (l.notas ?? '') === notas && !l.ajustes?.length && !l.descuento);
+                if (igual) {
+                    return { ...c, lineas: c.lineas.map((l) => (l === igual ? { ...l, cantidad: Math.round((l.cantidad + cantidad) * 1000) / 1000 } : l)) };
+                }
                 return { ...c, lineas: [...c.lineas, {
                     producto, cantidad, descuento: null, clave: nuevoUuid(), modificadores: mods, notas: notas || undefined,
                     ...conExtras(producto, mods),

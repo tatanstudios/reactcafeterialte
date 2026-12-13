@@ -17,17 +17,17 @@ type OpcionForm = {
     id?: number; nombre: string; precio: string; maximo: string; obligatorio: boolean; exclusiva: boolean; activo: boolean;
     producto_id: string; cantidad: string; unidad_medida_id: string;
 };
-type BloqueForm = { clave: string; id?: number; nombre: string; minimo: string; maximo: string; opciones: OpcionForm[] };
+type BloqueForm = { clave: string; id?: number; nombre: string; minimo: string; maximo: string; por_pieza: boolean; opciones: OpcionForm[] };
 
 const opcionVacia = (): OpcionForm => ({ nombre: '', precio: '', maximo: '1', obligatorio: false, exclusiva: false, activo: true, producto_id: '', cantidad: '', unidad_medida_id: '' });
 let siguiente = 0;
-const bloqueVacio = (): BloqueForm => ({ clave: `n${++siguiente}`, nombre: '', minimo: '', maximo: '', opciones: [opcionVacia()] });
+const bloqueVacio = (): BloqueForm => ({ clave: `n${++siguiente}`, nombre: '', minimo: '', maximo: '', por_pieza: false, opciones: [opcionVacia()] });
 
 // copia: los bloques de otro producto sin sus ids, así se guardan como propios
 const aBloques = (c: ConjuntoConfigInterface | null, copia = false): BloqueForm[] =>
     c ? c.bloques.map((g): BloqueForm => ({
         clave: `n${++siguiente}`, id: copia || g.id < 0 ? undefined : g.id, nombre: g.nombre,
-        minimo: minimoDe(g) ? String(minimoDe(g)) : '', maximo: g.maximo ? String(g.maximo) : '',
+        minimo: minimoDe(g) ? String(minimoDe(g)) : '', maximo: g.maximo ? String(g.maximo) : '', por_pieza: !!g.por_pieza,
         opciones: g.opciones.filter(o => !copia || o.activo).map(o => ({
             id: copia || o.id < 0 ? undefined : o.id, nombre: o.nombre, precio: o.precio ? String(o.precio) : '', maximo: String(o.maximo ?? 1),
             obligatorio: !!o.obligatorio, exclusiva: !!o.exclusiva, activo: o.activo,
@@ -118,6 +118,7 @@ export default function EditorConjuntoModificadores({ producto, conjunto, insumo
         id: b.id, nombre: b.nombre.trim(),
         minimo: Math.max(0, Math.floor(Number(b.minimo) || 0)),
         maximo: b.maximo.trim() ? Math.max(1, Math.floor(Number(b.maximo) || 1)) : null,
+        por_pieza: b.por_pieza,
         opciones: b.opciones.filter(o => o.nombre.trim()).map(o => ({
             id: o.id, nombre: o.nombre.trim(), precio: Number(o.precio || 0),
             obligatorio: o.obligatorio, exclusiva: o.exclusiva, activo: o.activo,
@@ -206,6 +207,11 @@ export default function EditorConjuntoModificadores({ producto, conjunto, insumo
                                                 onChange={e => cambiarBloque(n, { maximo: e.target.value })} />
                                         </label>
                                         <span className="pb-2.5"><BotonAyuda clave="minmax" lugar={`b${n}`} abierta={ayuda} onAbrir={setAyuda} /></span>
+                                        <label className="flex items-center gap-2 pb-2.5 text-sm text-gray-700">
+                                            <input type="checkbox" className="h-4 w-4" checked={b.por_pieza} onChange={e => cambiarBloque(n, { por_pieza: e.target.checked })} />
+                                            Cada opción es una pieza
+                                        </label>
+                                        <span className="pb-2.5"><BotonAyuda clave="porPieza" lugar={`b${n}`} abierta={ayuda} onAbrir={setAyuda} /></span>
                                         <p className={`pb-2 text-xs ${max !== null && min > max ? 'font-medium text-red-600' : 'text-gray-500'}`}>
                                             {max !== null && min > max ? 'El mínimo no puede ser mayor que el máximo.'
                                                 : `Al vender: «${b.nombre.trim() || 'Bloque'}» · ${requerido ? 'Requerido' : 'Opcional'}${reglaTexto({ minimo: min, maximo: max }) ? ` · ${reglaTexto({ minimo: min, maximo: max })}` : ''}${max === 1 ? ' (tocar otra la cambia)' : ''}`}

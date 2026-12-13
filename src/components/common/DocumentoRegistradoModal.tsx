@@ -1,6 +1,6 @@
 // Después de registrar una compra o un gasto: número, total y de dónde salió el dinero, como
 // al cobrar una venta. Solo se cierra con «Cerrar» (ni el clic fuera ni Escape la cierran).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import { imprimirCompraServidor, imprimirGastoServidor } from '../../services/impresion';
@@ -23,13 +23,12 @@ interface Props {
 export default function DocumentoRegistradoModal({ documento, cajaId, onCerrar }: Props) {
     const [imprimiendo, setImprimiendo] = useState(false);
     const [impresa, setImpresa] = useState(false);
-    if (!documento) return null;
 
-    const imprimir = async () => {
+    const imprimir = async (doc: DocumentoRegistrado, copia: boolean) => {
         setImprimiendo(true);
         try {
-            const pedir = documento.tipo === 'compra' ? imprimirCompraServidor : imprimirGastoServidor;
-            const r = await pedir(documento.id, cajaId, impresa);
+            const pedir = doc.tipo === 'compra' ? imprimirCompraServidor : imprimirGastoServidor;
+            const r = await pedir(doc.id, cajaId, copia);
             if (r.impreso) {
                 setImpresa(true);
                 toast.success(r.message);
@@ -40,6 +39,27 @@ export default function DocumentoRegistradoModal({ documento, cajaId, onCerrar }
             setImprimiendo(false);
         }
     };
+
+    // Al registrarse se imprime el ticket solo, como al cobrar una venta; el botón saca copias
+    const clave = documento ? `${documento.tipo}-${documento.id}` : null;
+    useEffect(() => {
+        if (!documento) return;
+        let vigente = true;
+        const pedir = documento.tipo === 'compra' ? imprimirCompraServidor : imprimirGastoServidor;
+        pedir(documento.id, cajaId, false)
+            .then((r) => {
+                if (!vigente) return;
+                if (r.impreso) {
+                    setImpresa(true);
+                    toast.success(r.message);
+                } else toast.error(r.message || 'No se imprimió');
+            })
+            .catch((e) => { if (vigente) toast.error(mensajeError(e, 'No se pudo imprimir')); });
+        return () => { vigente = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [clave]);
+
+    if (!documento) return null;
 
     const cerrar = () => {
         setImpresa(false);
@@ -59,7 +79,7 @@ export default function DocumentoRegistradoModal({ documento, cajaId, onCerrar }
                     ))}
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-3">
-                    <button type="button" onClick={imprimir} disabled={imprimiendo}
+                    <button type="button" onClick={() => imprimir(documento, impresa)} disabled={imprimiendo}
                         className="rounded-xl border border-gray-300 dark:border-gray-600 px-4 py-3 font-semibold text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-60">
                         {imprimiendo ? 'Imprimiendo…' : impresa ? 'Imprimir otra vez' : 'Imprimir ticket'}
                     </button>
