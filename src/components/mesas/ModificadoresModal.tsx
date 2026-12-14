@@ -49,6 +49,8 @@ function Contenido({ producto, grupos: todos, inicial, onCancel, onConfirm }: Pr
     });
     const [cantidadElegida, setCantidad] = useState(inicial?.cantidad ?? 1);
     const [notas, setNotas] = useState(inicial?.notas ?? "");
+    // Con varios sabores del bloque «por pieza», una nota para cada uno (Pepsi «con vaso y doble hielo»)
+    const [notasPieza, setNotasPieza] = useState<Record<number, string>>({});
     // Con bloque «por pieza» (Sodas) las piezas se cuentan con + y − de cada opción: «Cantidad» multiplicaría
     // todo y confunde, así que no sale. Al editar una línea ya separada sí sale (es cuántas de ese sabor)
     const porPieza = !inicial && grupos.some((g) => g.por_pieza && producto.grupos.includes(g.id));
@@ -59,7 +61,14 @@ function Contenido({ producto, grupos: todos, inicial, onCancel, onConfirm }: Pr
         .sort((a, b) => producto.grupos.indexOf(a.id) - producto.grupos.indexOf(b.id));
     const veces = (g: GrupoModificadorInterface, id: number) => (elegidos[g.id] ?? []).filter((x) => x === id).length;
     // Lo que se agrega: una línea, o una por opción del bloque «por pieza», cada una con su precio
-    const lineas = dividirPorPieza(suyos, { modificadores: Object.values(elegidos).flat(), cantidad, notas: notas.trim() });
+    const separadas = dividirPorPieza(suyos, { modificadores: Object.values(elegidos).flat(), cantidad, notas: notas.trim() });
+    const opcionesPieza = suyos.filter((g) => g.por_pieza).flatMap((g) => g.opciones);
+    const piezaDe = (ids: number[]) => opcionesPieza.find((o) => ids.includes(o.id));
+    const variasPiezas = separadas.length > 1;
+    // La nota general va en todas; la de cada sabor solo en su línea
+    const lineas = variasPiezas
+        ? separadas.map((l) => ({ ...l, notas: [notas.trim(), notasPieza[piezaDe(l.modificadores)?.id ?? 0]?.trim()].filter(Boolean).join(" · ").slice(0, 200) }))
+        : separadas;
     const precioDe = (id: number) => suyos.flatMap((g) => g.opciones).find((o) => o.id === id)?.precio ?? 0;
     const importe = lineas.reduce((s, l) => s + (producto.precio + l.modificadores.reduce((t, id) => t + precioDe(id), 0)) * l.cantidad, 0);
     // Mínimo y máximo del grupo: unidades en total, contando repeticiones («Tipo de leche: de 1 a 2»)
@@ -168,10 +177,21 @@ function Contenido({ producto, grupos: todos, inicial, onCancel, onConfirm }: Pr
                         );
                     })}
                     <div>
-                        <p className="mb-2 text-sm font-semibold text-gray-800">Nota para cocina</p>
+                        <p className="mb-2 text-sm font-semibold text-gray-800">{variasPiezas ? "Nota para todas" : "Nota para cocina"}</p>
                         <input value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={200} placeholder="Ej.: con hielo aparte, sin azúcar"
                             className="h-12 w-full rounded-xl border border-gray-300 px-4 text-base focus:border-blue-400 focus:outline-none" />
                     </div>
+                    {variasPiezas && separadas.map((l) => {
+                        const o = piezaDe(l.modificadores);
+                        return o ? (
+                            <div key={o.id}>
+                                <p className="mb-2 text-sm font-semibold text-gray-800">Nota para {o.nombre}</p>
+                                <input value={notasPieza[o.id] ?? ""} onChange={(e) => setNotasPieza((n) => ({ ...n, [o.id]: e.target.value }))} maxLength={100}
+                                    placeholder="Ej.: con vaso, doble hielo"
+                                    className="h-12 w-full rounded-xl border border-gray-300 px-4 text-base focus:border-blue-400 focus:outline-none" />
+                            </div>
+                        ) : null;
+                    })}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 px-6 py-4">
                     {!porPieza && <QtyStepper value={cantidad} min={1} onChange={setCantidad} size="lg" ariaLabel="Cantidad" />}

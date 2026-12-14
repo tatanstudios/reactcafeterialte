@@ -126,7 +126,10 @@ function Contenido({ cajaId, pedidos, metodos, onClose, onCambio, onCobrado, onA
                                     <button key={p.ticket_id} type="button" onClick={() => abrir(p.ticket_id)}
                                         className="flex w-full items-center gap-4 rounded-xl border border-gray-200 px-4 py-3 text-left hover:bg-gray-50">
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-lg font-bold text-gray-900">{p.nombre}</p>
+                                            <p className="text-lg font-bold text-gray-900">
+                                                {p.nombre}
+                                                {p.propio === false && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 align-middle text-xs font-semibold text-indigo-800">{p.caja ?? "Otra caja"}</span>}
+                                            </p>
                                             <p className="truncate text-sm text-gray-500">
                                                 {p.items.filter((i) => i.estado !== "cancelado" && !i.pagado).map((i) => `${cantidad(i.cantidad)} ${i.nombre}`).join(", ")}
                                             </p>

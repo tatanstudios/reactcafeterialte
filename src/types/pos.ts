@@ -66,6 +66,9 @@ export interface PedidoMostradorInterface {
     piezas: number;
     creado_at: string | null;
     usuario: string | null;
+    // Se ven los de todas las cajas: de cuál es y si es de la caja de este equipo
+    caja?: string;
+    propio?: boolean;
     items: ItemOrdenInterface[];
 }
 
