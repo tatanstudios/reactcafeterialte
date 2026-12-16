@@ -28,6 +28,14 @@ export default function TicketVenta({ venta, negocio }: Props) {
     const metodos = [...new Set(venta.pagos.map((p) => p.metodo).filter(Boolean))] as string[];
     const condicion = metodos.length ? metodos.join(", ").replace(/, ([^,]*)$/, " y $1") : (venta.anticipo_aplicado ?? 0) > 0 ? "Anticipo" : "Efectivo";
     const nombre = negocio?.nombre ?? "Panadería Eduardo";
+    // El mismo producto con los mismos extras y precio va en un solo renglón con la cantidad sumada
+    // (1 Boneles · Barbacoa + 2 Boneles · Barbacoa = 3), como en el ticket térmico. Lo que lleva descuento va aparte
+    const renglones = Object.values(venta.detalles.reduce<Record<string, (typeof venta.detalles)[number]>>((acc, d) => {
+        const texto = d.extras?.length ? d.nombre_base ?? d.nombre : d.nombre;
+        const clave = d.descuento > 0 ? `d${d.id}` : JSON.stringify([d.producto_id, texto, d.extras ?? [], n2(d.precio_unitario)]);
+        acc[clave] = acc[clave] ? { ...acc[clave], cantidad: Number(acc[clave].cantidad) + Number(d.cantidad) } : d;
+        return acc;
+    }, {}));
 
     return (
         <div className="area-impresion mx-auto w-full max-w-[300px] bg-white p-4 font-mono text-[12px] leading-snug text-black">
@@ -71,7 +79,7 @@ export default function TicketVenta({ venta, negocio }: Props) {
                     </tr>
                 </thead>
                 <tbody>
-                    {venta.detalles.map((d) => (
+                    {renglones.map((d) => (
                         <tr key={d.id}>
                             <td className="align-top">{n2(d.cantidad)}</td>
                             <td className="pr-1 align-top">
